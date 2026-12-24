@@ -1,0 +1,23 @@
+{
+  "name": "portfolio",
+  "private": true,
+  "description": "Portfolio of Nguyen Hoang Duc Phu: three fintech products, told in Vietnamese and English",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "pages": "node scripts/pages.mjs",
+    "dev": "npm run pages && vite",
+    "build": "npm run pages && vite build",
+    "preview": "vite preview --port 4173 --strictPort",
+    "test": "node --test scripts/*.test.mjs"
+  },
+  "dependencies": {
+    "d3-contour": "^4.0.3",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.6"
+  }
+}

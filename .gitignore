@@ -1,0 +1,9 @@
+node_modules/
+dist/
+# written by scripts/pages.mjs
+/index.html
+/404.html
+/en/
+/du-an/
+/public/sitemap.xml
+/public/robots.txt
