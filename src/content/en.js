@@ -32,7 +32,7 @@ export default {
       ['Keep the awkward numbers', 'Where data is simulated, I say so. Where my model loses to a simple method, I say that too.'],
       ['Use AI under control', 'One AI writes the code and an AI from another company checks it. That once caught the system proposing more lending when data was missing.']
     ],
-    hack: { title: 'The Finnovative Hackathon 2025', text: 'I ran data and operations on the organising team, and am vice head of content at the FESE Club. I wrote the challenge briefs and judging material, cleaned the registration data for sponsors, and built the results dashboard.', stats: [['1,000+', 'participants'], ['250+', 'teams'], ['20+', 'universities']] }
+    hack: { title: 'The Finnovative Hackathon 2025', text: 'I ran data and operations on the organising team, and am vice head of content at the FESE Club. I wrote the challenge briefs and judging material, cleaned the registration data for sponsors, and built the results dashboard.', stats: [['Over 1,000', 'participants'], ['Over 250', 'teams'], ['Over 20', 'universities']] }
   },
   end: { title: 'Let’s talk about data and fintech', place: 'Ho Chi Minh City. The motifs, Lạc birds and 3D models on this page are all drawn in code.' },
   missing: { title: 'This page does not exist', text: 'The address may have changed.', cta: 'Go to the main page' },

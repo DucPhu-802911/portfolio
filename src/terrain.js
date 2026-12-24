@@ -104,7 +104,7 @@ export function startTerrain(canvas, tip, labels, { water = false } = {}) {
     camera.position.copy(low.position); camera.quaternion.copy(low.quaternion); camera.clearViewOffset(); shift = 0;
     if (rise > 0) {
       // Upright screens turn a quarter: the strips become columns, January at the top, 2020 on the left.
-      const top = (bar.offsetTop + bar.offsetHeight) / h, room = 1 - top - 0.03, half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), wide = (tall ? D + 2.6 : W + 3.4) / 2 / (half * camera.aspect), high_ = (tall ? W + 2.4 : D + 3.1) * (tall ? 0.94 : 0.86) / 2 / (half * room), far = Math.max(wide, high_) + 1.6, tilt = tall ? 1.2 : 0.98;
+      const top = (bar.offsetTop + bar.offsetHeight) / h + (tall ? 0 : 0.055), room = 1 - top - 0.03, half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), wide = (tall ? D + 2.6 : W + 3.4) / 2 / (half * camera.aspect), high_ = (tall ? W + 2.4 : D + 3.1) * (tall ? 0.94 : 0.86) / 2 / (half * room), far = Math.max(wide, high_) + 1.6, tilt = tall ? 1.2 : 0.98;
       look.set(tall ? 0 : -0.35, 0.9, tall ? 0 : 0.1); high.position.set(tall ? Math.cos(tilt) * far : look.x + eye.x * 0.5, look.y + Math.sin(tilt) * far, tall ? eye.x * 0.3 : look.z + Math.cos(tilt) * far);
       from.copy(low.quaternion); camera.position.lerp(high.position, rise); const save = camera.position.clone(); camera.position.copy(high.position); camera.lookAt(look); high.quaternion.copy(camera.quaternion); camera.position.copy(save); camera.quaternion.copy(from).slerp(high.quaternion, rise);
       shift = -(top + (room - 1) / 2 + 0.0) * h * rise; camera.setViewOffset(w, h, 0, shift, w, h);
