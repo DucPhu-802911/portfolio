@@ -23,7 +23,7 @@ p { max-width: 62ch; text-wrap: pretty; } a { color: inherit; } img { display: b
 .link { font-weight: 600; text-underline-offset: 5px; text-decoration-thickness: 2px; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); } .link:hover { text-decoration-color: currentColor; }
 .links { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; margin-top: 30px; }
 
-.hero { position: relative; height: 1750svh; background: linear-gradient(#bfd9cd, var(--sky) 55%); }
+.hero { position: relative; height: 1560svh; background: linear-gradient(#bfd9cd, var(--sky) 55%); }
 .field { position: sticky; top: 0; height: 100svh; min-height: 560px; overflow: hidden; background: linear-gradient(#bfd9cd, var(--sky) 55%); } .field canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .hero-first { position: absolute; inset: 0 0 auto; height: 100svh; min-height: 640px; pointer-events: none; }
 .hero h1 { position: absolute; inset: auto 0 34.5%; text-align: center; font-size: min(9vw, 21vh, 11rem); line-height: 1; letter-spacing: -.012em; white-space: nowrap; }
@@ -56,6 +56,7 @@ p { max-width: 62ch; text-wrap: pretty; } a { color: inherit; } img { display: b
 .about .hack h2 { font-size: clamp(1.9rem, 3vw, 3rem); } .hack p { color: #d6e6dd; } .hack ul { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 12px clamp(28px, 6vw, 96px); margin-top: 18px; padding: 0; list-style: none; } .hack b { display: block; font: 600 clamp(2.2rem, 4.2vw, 4rem)/1.05 var(--display); color: var(--gold); }
 
 .flight { position: absolute; inset: 0; opacity: 0; visibility: hidden; }
+.bank { position: absolute; inset: 0; overflow: hidden; visibility: hidden; pointer-events: none; } .bank i { position: absolute; inset: 0; background: linear-gradient(#d3e3d8, #eef2e4 60%); opacity: 0; } .field .bank canvas { inset: 0 auto auto 0; width: 1100px; height: 560px; opacity: 0; will-change: transform, opacity; }
 .flight .tip { margin: 0; opacity: 0; transition: opacity .25s; } .flight .years span { margin: 0; transition: opacity .3s; font-size: clamp(2rem, 4.4vw, 4.6rem); color: #fff6da; }
 .flight ol { margin: 0; padding: 0; list-style: none; } .leg { position: absolute; left: var(--pad); bottom: 7vh; width: min(34vw, 520px); padding: 22px 26px 24px; border-radius: 14px; background: var(--sky-2); visibility: hidden; } .leg h3 { font-size: clamp(1.7rem, 2.5vw, 2.7rem); } .leg p { line-height: 1.5; }
 .leg-day { display: flex; flex-wrap: wrap; gap: 0 14px; margin: 8px 0 10px; font-variant-numeric: tabular-nums; } .leg-day b { font-weight: 600; } .leg-lead { width: min(38vw, 620px); } .leg-lead h2 { font-size: clamp(2.2rem, 3.6vw, 4rem); } .leg-lead p { margin-top: 12px; }

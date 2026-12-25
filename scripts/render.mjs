@@ -79,7 +79,7 @@ ${c.beats.map(([h, p], i) => `<div class="beat"><h3>${esc(h)}</h3><p>${esc(p)}</
 <section class="hero" id="top" data-nav="clear">
 <div class="field"><img class="still" src="/src/shots/field.webp" alt="" width="1600" height="900" loading="lazy"><canvas id="terrain" aria-hidden="true"></canvas>
 <div class="years low" aria-hidden="true">${'<span></span>'.repeat(7)}</div><p class="tip low" aria-hidden="true"><b></b><span></span></p>
-${flight(t)}</div>
+${flight(t)}<div class="bank" aria-hidden="true"><i></i></div></div>
 <div class="hero-first"><h1>${esc(t.name.replace(/ Đức Phú$/, ''))} <span>Đức Phú</span></h1>
 <div class="hero-foot"><div class="hero-card"><p>${esc(t.hero.line)}</p><a class="btn" href="#projects">${esc(t.hero.cta)}</a></div>
 <p class="hero-note">${esc(t.hero.note(first, last))} <span>${esc(t.hero.more)}</span></p></div></div>

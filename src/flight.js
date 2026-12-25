@@ -9,12 +9,13 @@ import { Flock } from './lac.js';
 import { paddy } from './village.js';
 import { fields, daylight } from './soil.js';
 import { LOW, STEP, days, toY, wave, ease } from './land.js';
+import { follower } from './passage.js';
 import { isNarrow, isCalm, sharpness } from './screen.js';
 
 /*
  * The flight over the VN-Index. All seven years stand in one long ridge whose crest is the index, session by session,
- * and the weather over it is the index against two months before. Scrolling sets where the birds should be;
- * they fly there at their own pace, however hard the reader scrolls.
+ * and the weather over it is the index against two months before. The land goes by at the pace of the scroll,
+ * a little slower at each stop; scrolling back turns the birds round.
  */
 const N = days.length, U = 0.044, STRIKE = -0.045, CLEAR = 0.74;
 const close = days.map((d) => d[1]), X = (i) => (i - N + 1) * U, session = (x) => x / U + N - 1;
@@ -31,6 +32,8 @@ const lift = (p) => LOW + 400 + (p - LOW) * 1.2, lineY = (i) => toY(lift(at(clos
 /** The height the flock keeps: over the highest ground within a few weeks, then smoothed, so no wing touches a field. */
 const roof = close.map((_, i) => { let m = 0; for (let j = Math.max(0, i - 22); j <= Math.min(N - 1, i + 22); j++) m = Math.max(m, close[j]); return toY(lift(m)) + 0.16; }), path = roof.map((_, i) => mean(roof, i, 14));
 const height = (x) => at(path, session(x)) + CLEAR;
+/** The camera keeps to a much calmer line than the birds, so the picture does not bob with the index. */
+const calmer = path.map((_, i) => mean(path, i, 48)), wetter = rains.map((_, i) => mean(rains, i, 48));
 
 function land(x, z) {
   const top = mix(lift(at(crest, session(x))), LOW + 330, ease((x - 2) / 13)), off = Math.abs(z), n = wave(x, z), near = ease((off - 0.35) / 1.6), low = LOW + 110;
@@ -48,7 +51,7 @@ export function startFlight(canvas) {
   const scene = new THREE.Scene(); scene.fog = new THREE.Fog('#e6ecd9', 13, 40); const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 120), time = { value: 0 };
   let seed = 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
-  const sky = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, fog: false, uniforms: { uTop: { value: rgb('#84b3a0') }, uLow: { value: rgb('#efcf92') }, uFlash: { value: 0 } }, vertexShader: 'varying float vY; void main() { vY = 1.0 - uv.y; gl_Position = vec4(position.xy, 1.0, 1.0); }', fragmentShader: 'uniform vec3 uTop, uLow; uniform float uFlash; varying float vY; void main() { gl_FragColor = vec4(mix(mix(uTop, uLow, min(1.0, vY / 0.56)), vec3(0.93, 0.95, 0.88), uFlash * 0.45), 1.0); }' }));
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, fog: false, uniforms: { uTop: { value: rgb('#84b3a0') }, uLow: { value: rgb('#efcf92') }, uFlash: { value: 0 } }, vertexShader: 'varying float vY; void main() { vY = 1.0 - uv.y; gl_Position = vec4(position.xy, 1.0, 1.0); }', fragmentShader: 'uniform vec3 uTop, uLow; uniform float uFlash; varying float vY; void main() { gl_FragColor = vec4(mix(mix(uTop, uLow, min(1.0, vY / 0.56)), vec3(0.93, 0.95, 0.88), uFlash * 0.28), 1.0); }' }));
   sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky);
 
   const strip = new Uint8Array(1024 * 4); for (let i = 0; i < 1024; i++) { const s = (i / 1023) * (N - 1); strip.set([at(ripe, s) * 255, at(rains, s) * 255, 0, 255], i * 4); }
@@ -78,12 +81,12 @@ export function startFlight(canvas) {
     void main() { vec3 p = position * B; p.y -= uTime * (11.0 + fract(position.x * 91.7) * 4.0); vec3 c = uCam + vec3(4.0, -1.0, -8.0); p = mod(p - c, B) - B * 0.5 + c; p += aEnd * vec3(0.09, 0.5, 0.0); vA = mix(0.75, 0.05, aEnd); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`, fragmentShader: 'uniform float uRain; varying float vA; void main() { gl_FragColor = vec4(0.93, 0.97, 0.96, vA * uRain); }' }));
   for (let i = 0; i < drops; i++) { const v = [rnd(), rnd(), rnd()]; p.push(...v, ...v); e.push(0, 1); } rain.geometry.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); rain.geometry.setAttribute('aEnd', new THREE.Float32BufferAttribute(e, 1)); rain.frustumCulled = false; scene.add(rain);
   const boltLook = new LineMaterial({ color: '#fffbe6', linewidth: small ? 3 : 4.5, fog: false, transparent: true }), bolt = new LineSegments2(new LineSegmentsGeometry(), boltLook); bolt.visible = false; bolt.frustumCulled = false; scene.add(bolt);
-  let struck = -9, last = null;
+  let struck = -9, last = null; const told = new Map();
   /** Lightning belongs to a session: it comes down on the crest of a day that lost 4.5% or more. */
   function strike(i) {
     const p = [], y0 = lineY(i), high = y0 + 8, n = 26, parts = []; for (let k = 0; k <= n; k++) { const t = k / n, w = Math.min(1, (1 - t) * 5) * 0.42; p.push([X(i) + (1 - t) * 1.6 + Math.sin(k * 0.9 + i) * 0.22 * (1 - t) + (k % 2 ? 1 : -1) * w * (0.35 + rnd() * 0.65), mix(high, y0, t) + (rnd() - 0.5) * 0.12, 0]); }
     for (let k = 0; k < n; k++) parts.push(...p[k], ...p[k + 1]); for (const [from, dir, len] of [[13, 1, 7], [18, -1, 5]]) { let q = p[from]; for (let k = 0; k < len; k++) { const to = [q[0] + dir * (0.1 + rnd() * 0.3) + (k % 2 ? 0.1 : -0.1), q[1] - 0.2 - rnd() * 0.12, 0]; parts.push(...q, ...to); q = to; } }
-    bolt.geometry.dispose(); bolt.geometry = new LineSegmentsGeometry().setPositions(parts); struck = time.value; bolt.visible = true;
+    bolt.geometry.dispose(); bolt.geometry = new LineSegmentsGeometry().setPositions(parts); struck = time.value; told.set(i, struck); bolt.visible = true;
   }
 
   // Behind the leader: [along, above, aside]. Each bird keeps its own height over the ground below it.
@@ -91,46 +94,51 @@ export function startFlight(canvas) {
   const m = new THREE.Matrix4(), r = new THREE.Matrix4(), v = new THREE.Vector3(), size3 = new THREE.Vector3();
 
   // 0 is the opening card, 1..7 the stops, 8 the sun beyond the last session.
-  const spots = [session(X(0) - 4), ...cards.slice(1).map((l) => days.findIndex((d) => d[0] === l.dataset.day)), N - 1 + 70], LAST = spots.length - 1;
+  const spots = [Math.round(session(X(0) - 4)), ...cards.slice(1).map((l) => days.findIndex((d) => d[0] === l.dataset.day)), N - 1 + 70], LAST = spots.length - 1;
   const signs = [...stage.querySelectorAll('.years span')], firsts = signs.map((el) => days.findIndex((d) => d[0].startsWith(el.textContent)));
+  // The scroll is shared out by distance, so the land moves evenly; around a stop every session takes a little longer.
+  const cost = [0]; for (let s = spots[0]; s < spots[LAST]; s++) cost.push(cost.at(-1) + 1 + 1.5 * Math.max(...spots.map((k) => Math.exp(-(((s - k) / 30) ** 2)))));
+  const total = cost.at(-1), marks = spots.map((s) => cost[s - spots[0]] / total);
+  const where = (u) => { const c = clamp(u) * total; let a = 0, b = cost.length - 1; while (b - a > 1) { const k = (a + b) >> 1; if (cost[k] <= c) a = k; else b = k; } return spots[0] + a + (c - cost[a]) / (cost[b] - cost[a]); };
+  const passage = hero.passage, way = follower(11); let face = 1, heading = 1, back = 0, rest = 0, dark = 0, wet = 0;
   let goal = 0, went = 0, w = 1, h = 1, tall = false, veil = 0, seen = false, frame = 0, before = 0; const mouse = { x: 0, y: 0 }, eye = { x: 0, y: 0 };
   function travel() {
-    const y = -hero.getBoundingClientRect().top, first = h * 1.3; goal = clamp((y - first) / (hero.offsetHeight - h - first)) * LAST; if (calm) goal = Math.round(goal);
-    veil = clamp((y / h - 0.62) / 0.42); stage.style.opacity = veil; stage.style.visibility = veil ? 'visible' : 'hidden';
+    const y = -hero.getBoundingClientRect().top, first = h * 1.45; goal = clamp((y - first) / (hero.offsetHeight - h - first)); if (calm) goal = marks.reduce((a, b) => (Math.abs(b - goal) < Math.abs(a - goal) ? b : a));
   }
 
   const fmt = new Intl.NumberFormat(en ? 'en-GB' : 'vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), place = (el, q) => { v.copy(q).project(camera); const x = ((v.x + 1) / 2) * w, y = ((1 - v.y) / 2) * h; el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`; return [x, y, v.z < 1]; };
   const spot = new THREE.Vector3(), mixed = [new THREE.Color(), new THREE.Color()], c1 = new THREE.Color();
-  function draw() {
-    tall = isNarrow(); const i = Math.min(LAST - 1, Math.floor(went)), t = went - i, now = mix(spots[i], spots[i + 1], ease((t - 0.1) / 0.8)), final = went - (LAST - 1), sec = time.value, gone = ease((final - 0.62) / 0.36);
-    const wet = rainAt(now), dark = Math.max(wet, ...strikes.map((k) => 0.8 * ease(1.5 - Math.abs(now - k) / 9)));
-    lead.set(X(now), height(X(now)), 0);
+  function draw(dt = 9) {
+    veil = clamp(passage.p * 2 - 1); tall = isNarrow(); const now = where(went), final = clamp((went - marks[LAST - 1]) / (1 - marks[LAST - 1])), arrive = 1 - (1 - veil) ** 2, sec = time.value, gone = ease((final - 0.62) / 0.36);
+    // The weather changes over a second or so, however fast the sessions go by.
+    const soon = 1 - Math.exp(-dt * 2.6), storm = Math.max(rainAt(now), ...strikes.map((k) => 0.8 * ease(1.7 - Math.abs(now - k) / 30))); wet += (rainAt(now) - wet) * soon; dark += (storm - dark) * soon;
+    lead.set(X(now), height(X(now)), 0); const eyes = mix(lead.y, at(calmer, now) + CLEAR, 0.75) - at(wetter, now) * 0.35;
     // The camera flies beside the flock, a little lower in the rain, and turns to the sun at the end.
-    camera.fov = tall ? 46 : 36; camera.aspect = w / h; camera.position.set(lead.x - (tall ? 1.6 : 5.6) + eye.x * 0.5, lead.y + (tall ? 2.0 : 1.3) - wet * 0.7 + eye.y * 0.3, tall ? 11.5 : 10.4);
-    camera.lookAt(lead.x + (tall ? -0.75 : -0.55) + gone * (tall ? 2.45 : 2.2), lead.y - (tall ? 2.3 : 1.15) + gone * 0.4, 0); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); if (over(lead.x + 3)) renderer.shadowMap.needsUpdate = true;
+    camera.fov = tall ? 46 : 36; camera.aspect = w / h; camera.position.set(lead.x - (tall ? 1.6 : 5.6) + eye.x * 0.5, eyes + (tall ? 2.0 : 1.3) + eye.y * 0.3 + (1 - arrive) * 1.5, (tall ? 11.5 : 10.4) + (1 - arrive) * 5);
+    camera.lookAt(lead.x + (tall ? -0.75 : -0.55) + gone * (tall ? 2.45 : 2.2), eyes - (tall ? 2.3 : 1.15) + gone * 0.4, 0); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); if (over(lead.x + 3)) renderer.shadowMap.needsUpdate = true;
     disc.lookAt(camera.position); disc.rotateZ(sec * 0.02);
 
     // Morning at the start, dusk at the end, and the weather of the index on top.
-    const day = clamp(went / LAST) * 3, a = Math.min(2, Math.floor(day)), glow = clamp((sec - struck) / 0.5), flash = calm ? 0 : (1 - glow) ** 2, u = sky.material.uniforms;
+    const day = went * 3, a = Math.min(2, Math.floor(day)), glow = clamp((sec - struck) / 0.5), flash = calm ? 0 : (1 - glow) ** 2, u = sky.material.uniforms;
     for (const k of [0, 1]) mixed[k].copy(SKIES[a][k]).lerp(SKIES[a + 1][k], day - a).lerp(STORM[k], dark * 0.9);
     u.uTop.value.copy(mixed[0]); u.uLow.value.copy(mixed[1]); u.uFlash.value = flash; scene.fog.color.setRGB(mixed[1].r, mixed[1].g, mixed[1].b, THREE.SRGBColorSpace); water.value.copy(scene.fog.color);
     light.intensity = 3.1 * (1 - dark * 0.72) + flash * 1.5; fill.intensity = mix(1.5, 1.7, dark);
     ranges.forEach((x, k) => { c1.copy(mixed[0]).multiplyScalar(0.82).lerp(mixed[1], k ? 0.72 : 0.42); x.material.color.setRGB(c1.r, c1.g, c1.b, THREE.SRGBColorSpace); });
     rainy.uRain.value = wet * (calm ? 0.45 : 0.75); rain.visible = wet > 0.02; rainy.uCam.value.copy(camera.position);
-    const mood = veil < 0.6 ? 'clear' : dark > 0.72 ? 'storm' : 'flight'; if (hero.dataset.nav !== mood) { hero.dataset.nav = mood; dispatchEvent(new Event('tone')); }
+    const mood = passage.p < 0.62 ? 'clear' : dark > (hero.dataset.nav === 'storm' ? 0.6 : 0.74) ? 'storm' : 'flight'; if (hero.dataset.nav !== mood) { hero.dataset.nav = mood; dispatchEvent(new Event('tone')); }
     line.geometry.instanceCount = clamp(Math.floor(now), 0, N - 1); line.visible = now > 1; bead.visible = now > 0 && now < N + 40; bead.position.set(X(clamp(now, 0, N - 1)), lineY(now), 0.04);
     if (calm) { const n = strikes.find((k) => k === Math.round(now)); if (n === undefined) bolt.visible = false; else if (!bolt.visible) strike(n); }
-    else { if (last !== null && sec - struck > 1) { const s = strikes.find((k) => (last < k && now >= k) || (last > k && now <= k)); if (s !== undefined) strike(s); } bolt.visible = glow < 1; boltLook.opacity = 1 - glow ** 3; } last = now;
+    else { if (last !== null && sec - struck > 1.5) { const s = strikes.find((k) => last < k && now >= k && sec - (told.get(k) ?? -99) > 15); if (s !== undefined) strike(s); } bolt.visible = glow < 1; boltLook.opacity = 1 - glow ** 3; } last = now;
 
     V.forEach(([dx, dy, dz], b) => {
       const own = clamp(gone * 1.25 - b * 0.06), x = lead.x + dx, beat = sec * 4.2 - b * 0.9, bob = calm ? 0 : Math.sin(sec * 0.9 + b * 1.7) * 0.05, slope = (height(x + 0.4) - height(x - 0.4)) / 0.8, big = mix(b ? 0.0043 : 0.0056, 0.0007, own) * (tall ? 0.8 : 1);
-      m.makeRotationY(own * 0.6).multiply(r.makeRotationZ(clamp(slope, -0.6, 0.6) * 0.6)).scale(size3.setScalar(own >= 1 ? 0 : big)).setPosition(mix(x, disc.position.x, own), mix(height(x) + dy + bob, disc.position.y, own), mix(dz, -9.6, own)); flock.set(b, m, calm ? 0.45 : 0.22 + Math.sin(beat) * 0.5);
+      m.makeRotationY(own * 0.6).multiply(r.makeRotationZ(clamp(slope, -0.6, 0.6) * 0.6)).scale(own >= 1 ? size3.setScalar(0) : size3.set(big * (Math.abs(face) < 0.1 ? 0.1 : face), big, big)).setPosition(mix(x, disc.position.x, own), mix(height(x) + dy + bob, disc.position.y, own), mix(dz, -9.6, own)); flock.set(b, m, calm ? 0.45 : 0.22 + Math.sin(beat) * 0.5);
     }); flock.done();
 
-    const s = clamp(Math.round(now), 0, N - 1), ready = clamp((veil - 0.8) / 0.2), still = cards.map((_, k) => clamp((0.2 - Math.abs(went - k)) / 0.08) * ready), show = went > 0.2 && final < 0.62 && !still.some((x) => x > 0.4);
+    const s = clamp(Math.round(now), 0, N - 1), ready = clamp((veil - 0.55) / 0.35), still = cards.map((_, k) => ease((0.3 - Math.abs(went - marks[k]) * LAST) / 0.12) * ready), show = went * LAST > 0.3 && final < 0.62 && !still.some((x) => x > 0.4);
     tip.querySelector('b').textContent = `${fmt.format(close[s])} ${en ? 'points' : 'điểm'}`; tip.querySelector('span').textContent = en ? new Date(`${days[s][0]}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : days[s][0].split('-').reverse().join('/');
     place(tip, spot.set(lead.x + 0.1, lead.y + 0.62, 0)); tip.style.opacity = show ? 1 : 0; leave.style.opacity = ready;
-    cards.forEach((l, k) => { l.style.opacity = still[k]; l.style.visibility = still[k] ? 'visible' : 'hidden'; l.style.transform = `translateY(${(1 - still[k]) * (went < k ? 26 : -14)}px)`; });
+    cards.forEach((l, k) => { l.style.opacity = still[k]; l.style.visibility = still[k] ? 'visible' : 'hidden'; l.style.transform = `translateY(${(1 - still[k]) * (went < marks[k] ? 26 : -26)}px)`; });
     const shown = cards.filter((_, k) => still[k] > 0.05).map((l) => ({ left: l.offsetLeft, right: l.offsetLeft + l.offsetWidth, top: l.offsetTop, bottom: l.offsetTop + l.offsetHeight }));
     signs.forEach((el, k) => { const x = X(firsts[k]), z = tall ? 3 : 2.9, [sx, sy, ok] = place(el, spot.set(x, top(x, z) + 0.1, z)), half = el.offsetWidth / 2; el.style.opacity = ok && sx > -80 && sx < w + 80 && !shown.some((b) => sx + half > b.left && sx - half < b.right && sy > b.top && sy - el.offsetHeight < b.bottom) ? clamp(1 - (Math.abs(x - lead.x) - 7) / 5) : 0; });
   }
@@ -138,14 +146,16 @@ export function startFlight(canvas) {
   function loop() {
     frame = 0; if (!seen) return; const sec = (performance.now() - clock) / 1000, dt = Math.min(0.05, sec - before); before = sec; if (!calm) { frame = requestAnimationFrame(loop); time.value = sec; }
     if (pieces.length) { build(); if (calm) wake(); }
-    // About four seconds a year at most; only a reader who is more than a year ahead makes the birds hurry.
-    const gap = goal - went, pace = (0.24 + Math.max(0, Math.abs(gap) - 1.2) * 0.6) * dt; went = calm || Math.abs(gap) < 0.0004 ? goal : went + clamp(gap * 3 * dt, -pace, pace);
-    if (!veil) return; eye.x += (mouse.x - eye.x) * 0.05; eye.y += (mouse.y - eye.y) * 0.05; draw(); renderer.render(scene, camera);
+    if (passage.p < 0.5) { way.jump(goal); went = goal; last = null; return; }
+    const old = went; if (calm) went = goal; else went = clamp(way.step(goal, dt));
+    // A real move back turns the birds round; going on, or a rest, turns them forward again.
+    const step = (went - old) * total; back = step < 0 ? Math.max(0, back) - step : step > 0 ? Math.min(0, back) - step : back; rest = Math.abs(step) > 0.02 ? 0 : rest + dt; if (rest > 1.1) { heading = 1; back = 0; } else if (back > 9) heading = -1; else if (back < -5) heading = 1; face += clamp(heading - face, -dt * 3.6, dt * 3.6);
+    eye.x += (mouse.x - eye.x) * 0.05; eye.y += (mouse.y - eye.y) * 0.05; draw(calm ? 9 : dt); renderer.render(scene, camera);
   }
   const wake = () => { if (!frame) frame = requestAnimationFrame(loop); };
   function size() { w = canvas.clientWidth; h = canvas.clientHeight; renderer.setPixelRatio(sharpness()); renderer.setSize(w, h, false); ink.resolution.set(w, h); boltLook.resolution.set(w, h); travel(); draw(); renderer.render(scene, camera); }
   addEventListener('resize', size); addEventListener('scroll', () => { if (!seen) return; travel(); wake(); }, { passive: true });
   if (!calm) hero.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') return; mouse.x = (e.clientX / innerWidth) * 2 - 1; mouse.y = 1 - (e.clientY / innerHeight) * 2; });
-  size(); went = goal;
-  new IntersectionObserver(([e]) => { const was = seen; seen = e.isIntersecting; if (seen && !was) { travel(); went = goal; last = null; wake(); } }).observe(hero);
+  size(); went = goal; way.jump(goal); hero.classList.add('live'); hero.dispatchEvent(new Event('live'));
+  new IntersectionObserver(([e]) => { const was = seen; seen = e.isIntersecting; if (seen && !was) { travel(); went = goal; way.jump(goal); last = null; wake(); } }).observe(hero);
 }

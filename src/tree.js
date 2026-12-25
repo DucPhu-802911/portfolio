@@ -1,17 +1,19 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { cloud } from './figures.js';
+import { foliage, bark as barkArt } from './leaves.js';
 import { isCalm, isNarrow, sharpness } from './screen.js';
 
-const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), LIGHT = V(-0.5, 0.8, 0.45).normalize();
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
 /** A limb along a smooth line, thick at one end and thin at the other, with a slightly uneven bark. */
 function limb(pts, r0, r1, color, n = 36, sides = 9) {
   const curve = new THREE.CatmullRomCurve3(pts), g = new THREE.TubeGeometry(curve, n, 1, sides), p = g.attributes.position, c = new THREE.Color(color), shade = new Float32Array(p.count * 3), o = new THREE.Vector3(), q = new THREE.Vector3();
-  for (let i = 0; i <= n; i++) { curve.getPointAt(i / n, o); const r = r0 + (r1 - r0) * (i / n) ** 0.8; for (let k = 0; k <= sides; k++) { const j = i * (sides + 1) + k, a = k % sides, rough = 1 + 0.1 * Math.sin(a * 2.4 + i * 0.35); q.fromBufferAttribute(p, j).sub(o).multiplyScalar(r * rough).add(o); p.setXYZ(j, q.x, q.y, q.z); const s = a % 2 ? 0.84 : 1.08; shade.set([c.r * s, c.g * s, c.b * s], j * 3); } }
-  g.setAttribute('color', new THREE.BufferAttribute(shade, 3)); g.deleteAttribute('uv'); return g;
+  for (let i = 0; i <= n; i++) { curve.getPointAt(i / n, o); const r = r0 + (r1 - r0) * (i / n) ** 0.8; for (let k = 0; k <= sides; k++) { const j = i * (sides + 1) + k, a = k % sides, rough = 1 + 0.1 * Math.sin(a * 2.4 + i * 0.35); q.fromBufferAttribute(p, j).sub(o).multiplyScalar(r * rough).add(o); p.setXYZ(j, q.x, q.y, q.z); const s = a % 2 ? 0.93 : 1.05; shade.set([c.r * s, c.g * s, c.b * s], j * 3); } }
+  const uv = g.attributes.uv, long = curve.getLength() * 0.42, round = Math.max(1, Math.round(Math.max(r0, r1) * 7)); for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * long, uv.getY(i) * round);
+  g.setAttribute('color', new THREE.BufferAttribute(shade, 3)); return g;
 }
 /** Any other shape in one colour. */
-function solid(g, color) { const c = new THREE.Color(color), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g; }
+function solid(g, color) { const c = new THREE.Color(color), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; }
 const ball = (r, x, y, z, sx = 1, sy = 1, sz = 1, turn = 0) => new THREE.SphereGeometry(r, 20, 14).scale(sx, sy, sz).rotateZ(turn).translate(x, y, z);
 
 /** The buffalo of the village, asleep on its folded legs, head to the left. */
@@ -43,15 +45,15 @@ const CROWN = [[0.1, 6.35, -0.2, 1.35], [-1.7, 6.0, -0.3, 1.3], [1.9, 5.95, -0.3
 
 /** The banyan of the village: a trunk braided from old roots, cushions of leaves, hanging roots, a boy and his buffalo in the shade, and four great roots that end above the four columns. */
 export function startTree(canvas) {
-  const calm = isCalm(), small = isNarrow(), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
+  const calm = isCalm(), small = isNarrow(), renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); renderer.setClearColor(getComputedStyle(document.documentElement).getPropertyValue('--sky-2').trim()); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(28, 1, 0.1, 80), time = { value: 0 };
   const light = new THREE.DirectionalLight('#fff0c9', 2.9); light.position.set(-6, 11, 8); light.castShadow = true; Object.assign(light.shadow.camera, { left: -9, right: 9, top: 8, bottom: -6, near: 1, far: 34 }); light.shadow.mapSize.setScalar(small ? 1024 : 2048); light.shadow.normalBias = 0.03; light.shadow.bias = -0.001; scene.add(light, new THREE.HemisphereLight('#eef6ee', '#8a6a3c', 1.7));
-  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, BARK = ['#8a6440', '#9a7450', '#76522f', '#a58460'], bark = () => BARK[Math.floor(rnd() * 4)];
-  const wood = new THREE.MeshLambertMaterial({ vertexColors: true }), add = (list, parent = scene) => { const m = new THREE.Mesh(mergeGeometries(list), wood); m.castShadow = m.receiveShadow = true; parent.add(m); return m; };
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, BARK = ['#937458', '#a38567', '#836347', '#ad9276'], bark = () => BARK[Math.floor(rnd() * 4)];
+  const wood = new THREE.MeshLambertMaterial({ vertexColors: true, ...barkArt(rnd), bumpScale: 3 }), plain = new THREE.MeshLambertMaterial({ vertexColors: true }), add = (list, look = wood) => { const m = new THREE.Mesh(mergeGeometries(list), look); m.castShadow = m.receiveShadow = true; scene.add(m); return m; };
 
   // Trunk: a core, wrapped in strands that swell at the foot, twist once and open into the branches.
-  const still = [limb([V(0, -0.3, 0), V(0.05, 1.2, 0), V(-0.05, 2.4, 0), V(0, 3.6, 0)], 0.86, 0.5, '#6d4b2c', 30, 16)];
-  for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2, k = 0.85 + rnd() * 0.35, P = (t, y, r) => V(Math.cos(a + t) * r, y, Math.sin(a + t) * r * 0.82); still.push(limb([P(-0.15, -0.12, 1.75 * k), P(0, 0.22, 1.18 * k), P(0.25, 0.9, 0.86), P(0.75, 1.9, 0.7), P(1.2, 2.8, 0.6), P(1.4, 3.6, 0.5), P(1.5, 4.3, 0.28)], 0.2 + rnd() * 0.1, 0.05, bark(), 50)); }
+  const still = [limb([V(0, -0.3, 0), V(0.05, 1.2, 0), V(-0.05, 2.4, 0), V(0, 3.6, 0)], 0.86, 0.5, '#7d5f43', 30, 16), solid(ball(0.5, 0, 3.58, 0, 1, 1.5, 1), '#7d5f43')];
+  for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2, k = 0.85 + rnd() * 0.35, P = (t, y, r) => V(Math.cos(a + t) * r, y, Math.sin(a + t) * r * 0.82); still.push(limb([P(-0.15, -0.12, 1.75 * k), P(0, 0.22, 1.18 * k), P(0.25, 0.9, 0.86), P(0.75, 1.9, 0.7), P(1.2, 2.8, 0.6), P(1.4, 3.6, 0.5), P(1.5, 4.3, 0.34), P(1.6, 5.1, 0.24)], 0.2 + rnd() * 0.1, 0.05, bark(), 50)); }
   // Small roots feeling their way over the ground.
   for (let i = 0; i < 26; i++) { const a = rnd() * Math.PI * 2, far = 2 + rnd() * 1.6, b = a + (rnd() - 0.5) * 0.7, P = (q, r, y) => V(Math.cos(q) * r * 1.15, y, Math.sin(q) * r * 0.72); still.push(limb([P(a, 0.9, 0.4), P(a, 1.5, 0.13), P((a + b) / 2, (1.5 + far) / 2, 0.07), P(b, far, -0.06)], 0.12 + rnd() * 0.06, 0.02, bark(), 26, 7)); }
   // Branches: seven arms, and from the nearest arm a twig to every cushion.
@@ -64,30 +66,33 @@ export function startTree(canvas) {
   add(still);
 
   // Under the tree: a low green rise, the buffalo to the right, the boy on a root to the left.
-  const turf = new THREE.Mesh(solid(new THREE.SphereGeometry(1, 64, 20).scale(5.1, 0.42, 2.5).translate(0, -0.36, 0), '#8fae45'), wood); turf.receiveShadow = true; scene.add(turf);
-  const beast = add(buffalo()), child = add(boy());
+  const turf = new THREE.Mesh(solid(new THREE.SphereGeometry(1, 64, 20).scale(5.1, 0.42, 2.5).translate(0, -0.36, 0), '#56702b'), plain); turf.receiveShadow = true; scene.add(turf);
+  const beast = add(buffalo(), plain), child = add(boy(), plain);
 
-  const leaf = new THREE.BufferGeometry(); // a banyan leaf: folded along its rib, with a drawn-out tip
-  leaf.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0.42, 0.42, 0.13, 0, 0.5, 0, 0.42, 0.42, 0.13, 0, 1.15, -0.05, 0, 0.5, 0, 0, 0, 0, 0, 0.5, 0, -0.42, 0.42, 0.13, -0.42, 0.42, 0.13, 0, 0.5, 0, 0, 1.15, -0.05], 3));
-  leaf.setAttribute('color', new THREE.Float32BufferAttribute([1, 1, 1, 0.84].flatMap((k) => Array(9).fill(k)), 3));
-  const flutter = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }); flutter.onBeforeCompile = (s) => { s.uniforms.uTime = time; s.vertexShader = `uniform float uTime;\n${s.vertexShader}`.replace('#include <begin_vertex>', '#include <begin_vertex>\nvec3 p0 = instanceMatrix[3].xyz; transformed.z += sin(uTime * 1.6 + p0.x * 1.3 + p0.y * 2.0) * 0.14 * position.y; transformed.x += sin(uTime * 1.1 + p0.x * 0.7) * 0.07 * position.y;'); };
-  const spots = [], deep = new THREE.Color('#1f5a2c'), mid = new THREE.Color('#3f8a34'), fresh = new THREE.Color('#9ccc3c'), dim = new THREE.Color('#174525');
-  const put = (p, dir, size, tone) => { const y = dir.clone().normalize(), z = LIGHT.clone().addScaledVector(y, -LIGHT.dot(y)).normalize().lerp(V(rnd() - 0.5, rnd() - 0.5, rnd()), 0.45).normalize(), x = y.clone().cross(z).normalize(); spots.push([new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y)).scale(V(size, size, size)).setPosition(p), tone]); };
-  const cores = [];
+  // The crown. A cushion is a handful of uneven lobes, each covered in leafy twigs; the lower and the inner ones stand in the shade.
+  const grown = foliage(scene, time, rnd), shady = new THREE.Color(0.17, 0.3, 0.24), sunny = new THREE.Color(1.22, 1.42, 0.95), young = new THREE.Color(1.7, 1.75, 0.85), cores = [];
   for (const [x, y, z, r] of CROWN) {
-    const rx = r, ry = r * 0.5, rz = r * 0.78, back = z < -1 ? 0.72 : 1, n = Math.round((small ? 340 : 520) * r * r); cores.push(solid(new THREE.SphereGeometry(1, 22, 12).scale(rx * 0.9, ry * 0.8, rz * 0.9).translate(x, y + 0.06, z), '#2f7033'));
-    for (let i = 0; i < n; i++) {
-      const u = rnd() * Math.PI * 2, c = -0.62 + rnd() * 1.62, s = Math.sqrt(Math.max(0, 1 - c * c)), o = V(Math.cos(u) * s, c, Math.sin(u) * s), p = V(x + o.x * rx, y + 0.06 + o.y * (o.y > 0 ? ry : ry * 0.6), z + o.z * rz), d = V(o.x * 1.1, 0.15 + o.y * 0.25 - s * 0.55, o.z * 1.1 + 0.15).add(V(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).multiplyScalar(0.7));
-      const lit = Math.min(1, Math.max(0, 0.42 + o.dot(LIGHT) * 0.62 + (rnd() - 0.5) * 0.36)), tone = lit < 0.5 ? deep.clone().lerp(mid, lit * 2) : mid.clone().lerp(fresh, (lit - 0.5) * 2); put(p, d, (small ? 0.19 : 0.15) + rnd() * 0.09, tone.multiplyScalar(back));
+    const lobes = [[0, 0.05 * r, 0, r * 0.56]]; for (let i = 0; i < 11; i++) { const a = (i / 11) * Math.PI * 2 + rnd() * 0.5, d = 0.4 + rnd() * 0.36; lobes.push([Math.cos(a) * d * r * 1.12, (rnd() * 0.5 - 0.12 + (0.62 - d) * 0.9) * r, Math.sin(a) * d * r * 0.85, r * (0.27 + rnd() * 0.17)]); }
+    cores.push(solid(new THREE.SphereGeometry(1, 18, 12).scale(r * 0.74, r * 0.3, r * 0.55).translate(x, y + 0.02, z), '#2c4a24'));
+    for (const [lx, ly, lz, lr] of lobes) for (let i = 0, n = Math.round((small ? 105 : 190) * lr * lr * 4.4); i < n; i++) {
+      const u = rnd() * Math.PI * 2, c = -0.55 + rnd() * 1.55, s = Math.sqrt(Math.max(0, 1 - c * c)), o = V(Math.cos(u) * s, c, Math.sin(u) * s), deep = 0.68 + rnd() * 0.32, p = V(lx + o.x * lr * deep, ly + o.y * lr * 0.78 * deep, lz + o.z * lr * deep);
+      if (lobes.some(([a, b, e, q]) => q !== lr && Math.hypot(p.x - a, (p.y - b) / 0.78, p.z - e) < q * 0.62)) continue;
+      const out = o.clone().multiplyScalar(0.75).add(V(p.x / r, 0.3 + p.y / r, p.z / r)).normalize(), high = Math.min(1, Math.max(0, 0.34 + (p.y / r) * 0.85 + o.y * 0.3 + (deep - 0.85) * 1.5)), tone = shady.clone().lerp(sunny, high * (0.82 + rnd() * 0.18)); if (rnd() < 0.12 * high) tone.lerp(young, 0.6); if (z < -1) tone.multiplyScalar(0.8);
+      const dir = V(o.x + (rnd() - 0.5) * 0.9, o.y * 0.45 - 0.28 + (rnd() - 0.5) * 0.6, o.z + (rnd() - 0.5) * 0.9); grown.twig(p.add(V(x, y + 0.05, z)), dir, out, (small ? 0.44 : 0.36) + rnd() * 0.14, tone);
     }
   }
   // Strands of leaves hang from the rim.
-  const vines = []; for (let i = 0; i < 17; i++) { const [x, y, z, r] = CROWN[[14, 15, 10, 11, 12, 13, 16, 17, 7, 8][i % 10]], a = 0.3 + rnd() * 2.5, px = x + Math.cos(a) * r * 0.8, pz = z + Math.sin(a) * r * 0.6, long = 0.7 + rnd() * 0.9; vines.push(limb([V(px, y, pz), V(px + 0.03, y - long * 0.5, pz), V(px, y - long, pz)], 0.014, 0.008, '#4c6b2c', 8, 4)); for (let t = 0.25; t <= 1.01; t += 0.13) put(V(px, y - long * t, pz), V((Math.round(t * 7.7) % 2 ? 1 : -1) * 0.7, -0.8, 0.25), 0.2 - t * 0.05, mid.clone().lerp(fresh, 0.25 + rnd() * 0.6)); }
-  add(vines); const heart = new THREE.Mesh(mergeGeometries(cores), new THREE.MeshLambertMaterial({ vertexColors: true })); heart.castShadow = true; scene.add(heart);
-  // Grass and small plants on the rise.
-  const rise = (x, z) => { const k = 1 - (x / 5.1) ** 2 - (z / 2.5) ** 2; return k > 0 ? -0.36 + 0.42 * Math.sqrt(k) : null; };
-  for (let i = 0; i < (small ? 700 : 1700); i++) { const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()), x = Math.cos(a) * d * 5, z = Math.sin(a) * d * 2.42, y = rise(x, z); if (y === null || Math.hypot(x / 1.5, z / 1.2) < 1) continue; const big = rnd() > 0.94; for (let k = 0; k < (big ? 6 : 1); k++) put(V(x, y - 0.02, z), V((rnd() - 0.5) * (big ? 1.7 : 0.7), 1, (rnd() - 0.5) * (big ? 1.4 : 0.5)), big ? 0.24 : 0.1 + rnd() * 0.08, dim.clone().lerp(fresh, 0.45 + rnd() * 0.5)); }
-  const leaves = new THREE.InstancedMesh(leaf, flutter, spots.length); spots.forEach(([m, c], i) => { leaves.setMatrixAt(i, m); leaves.setColorAt(i, c); }); leaves.frustumCulled = false; scene.add(leaves);
+  const vines = []; for (let i = 0; i < 19; i++) { const [x, y, z, r] = CROWN[[14, 15, 10, 11, 12, 13, 16, 17, 7, 8][i % 10]], a = 0.3 + rnd() * 2.5, px = x + Math.cos(a) * r * 0.8, pz = z + Math.sin(a) * r * 0.6, long = 0.6 + rnd() * 1.0; vines.push(limb([V(px, y, pz), V(px + 0.03, y - long * 0.5, pz), V(px, y - long, pz)], 0.013, 0.006, '#5c5a30', 8, 4)); for (let t = 0.2; t <= 1.01; t += 0.12) grown.twig(V(px, y - long * t, pz), V((rnd() - 0.5) * 1.1, -1, 0.15 + rnd() * 0.3), V((rnd() - 0.5) * 0.8, 0.4, 1), 0.27 - t * 0.09, shady.clone().lerp(sunny, 0.55 + rnd() * 0.4)); }
+  add(vines); const heart = new THREE.Mesh(mergeGeometries(cores), plain); heart.castShadow = true; scene.add(heart);
+  // The grass grows in patches, thin and short by the trunk, long at the rim of the rise.
+  const rise = (x, z) => { const k = 1 - (x / 5.1) ** 2 - (z / 2.5) ** 2; return k > 0 ? -0.36 + 0.42 * Math.sqrt(k) : null; }, moist = new THREE.Color('#4f8a2c'), sunlit = new THREE.Color('#a3bf48'), straw = new THREE.Color('#c9b963'), patch = (x, z) => 0.5 + 0.25 * Math.sin(x * 1.9 + z * 1.1) + 0.25 * Math.sin(x * 4.3 - z * 3.1 + 1.7);
+  for (let i = 0; i < (small ? 9000 : 24000); i++) {
+    const a = rnd() * Math.PI * 2, d = rnd() ** 0.46, x = Math.cos(a) * d * 5.06, z = Math.sin(a) * d * 2.47, y = rise(x, z), k = patch(x, z), bare = Math.hypot(x / 1.45, z / 1.15); if (y === null || bare < 0.9 || rnd() > 0.35 + k * 0.75) continue;
+    const long = Math.min(1, (bare - 0.8) * 0.9) * (0.6 + k * 0.7) * (0.65 + rnd() * 0.7), tone = moist.clone().lerp(sunlit, k * 0.55 + rnd() * 0.45); if (rnd() < 0.07) tone.lerp(straw, 0.7); grown.blade(V(x, y - 0.015, z), rnd() * Math.PI * 2, 0.07 + long * 0.17, 0.012 + rnd() * 0.012, (rnd() - 0.2) * 0.13 * (0.5 + long), tone);
+  }
+  // Longer blades lean out over the rim and hide the edge of the ground.
+  for (let i = 0; i < (small ? 3200 : 9000); i++) { const a = rnd() * Math.PI * 2, f = -0.5 + rnd() * 0.95, x = Math.cos(a) * Math.cos(f) * 5.1, z = Math.sin(a) * Math.cos(f) * 2.5; grown.blade(V(x, -0.37 + 0.42 * Math.sin(f), z), Math.PI / 2 - a + (rnd() - 0.5) * 1.3, 0.08 + rnd() * 0.13, 0.014 + rnd() * 0.012, 0.06 + rnd() * 0.14, moist.clone().lerp(sunlit, rnd() * 0.85).multiplyScalar(Math.min(1, 0.85 + f * 0.7))); }
+  grown.grow();
 
   // The full moon of the old story, with a little cloud on either side.
   const face = document.createElement('canvas'); face.width = face.height = 512; const c = face.getContext('2d'), wash = c.createRadialGradient(210, 200, 40, 256, 256, 256); wash.addColorStop(0, '#fff0b4'); wash.addColorStop(0.75, '#fbdc7c'); wash.addColorStop(1, '#f3c654'); c.fillStyle = wash; c.beginPath(); c.arc(256, 256, 254, 0, 7); c.fill(); c.fillStyle = 'rgba(226, 170, 52, .2)'; for (const [x, y, r] of [[150, 150, 46], [330, 110, 30], [390, 230, 54], [120, 320, 62], [260, 400, 40], [235, 235, 24], [360, 370, 28]]) { c.beginPath(); c.ellipse(x, y, r, r * 0.82, 0.4, 0, 7); c.fill(); }

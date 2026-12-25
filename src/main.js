@@ -15,7 +15,7 @@ document.fonts.load('700 40px Phudu', 'ABCDE').finally(() => {
 
 // The bar takes the colour of the section under it.
 const nav = $('.nav'), zones = $$('[data-nav]');
-const tone = () => { const z = zones.find((el) => { const b = el.getBoundingClientRect(); return b.height && b.top <= 36 && b.bottom > 36; }); if (z) nav.dataset.tone = z.dataset.nav === 'clear' && scrollY > 40 ? 'sky' : z.dataset.nav; };
+const tone = () => { const z = zones.find((el) => { const b = el.getBoundingClientRect(); return b.height && b.top <= 36 && b.bottom > 36; }); if (z) nav.dataset.tone = z.dataset.nav === 'clear' && scrollY > 40 && (!z.matches('.hero') || z.matches('.flat')) ? 'sky' : z.dataset.nav; };
 addEventListener('scroll', tone, { passive: true }); addEventListener('resize', tone); addEventListener('tone', tone); tone();
 
 // Story tabs. Without this script the panels simply follow one another and the tabs are links to them.

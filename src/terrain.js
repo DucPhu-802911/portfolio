@@ -3,6 +3,7 @@ import { contours } from 'd3-contour';
 import { sun as sunDisc } from './engrave.js';
 import { Flock } from './lac.js';
 import { cloud } from './figures.js';
+import { startPassage } from './passage.js';
 import { W, ROW, LOW, HIGH, TALL, STEP, D, rows, names, slots, days, points, terrace, toX, toY, toZ, wave, ease } from './land.js';
 import { isNarrow, isCalm, sharpness } from './screen.js';
 
@@ -83,10 +84,9 @@ export function startTerrain(canvas, tip, labels) {
 
   const mouse = { x: 0, y: 0 }, eye = { x: 0, y: 0 }; let w = 1, h = 1, seen = false, frame = 0;
   const v = new THREE.Vector3(), place = (el, x, y, z) => { v.set(x, y, z).project(camera); el.style.transform = `translate(${((v.x + 1) / 2) * w}px, ${((1 - v.y) / 2) * h}px)`; };
-  // Scrolling lifts the camera off over the hills (went 0..1) while the flight fades in above this scene.
-  const hero = canvas.closest('.hero'); let goal = 0, went = 0, tall = false;
-  const travel = () => { goal = Math.min(1, Math.max(0, -hero.getBoundingClientRect().top / Math.max(1, h) / 1.05)); };
-  const look = new THREE.Vector3(), rise = () => went * went * (3 - 2 * went);
+  // Scrolling lifts the camera off over the hills (went 0..1) and into the clouds, see passage.js.
+  const hero = canvas.closest('.hero'); let went = 0, tall = false; const passage = startPassage(hero);
+  const look = new THREE.Vector3(), rise = () => went ** 1.6;
   function aim() {
     tall = narrow(); const up = rise(); for (const k of [camera, low]) { k.fov = tall ? 44 : 32; k.aspect = w / h; }
     low.position.set(-1.6 + eye.x * 0.7, (tall ? 8.2 : 7) + eye.y * 0.35, tall ? 14.5 : 13.6); low.lookAt(tall ? 0.6 : 0.2, tall ? 4.1 : 5.2, -1); low.updateProjectionMatrix(); low.updateMatrixWorld();
@@ -111,9 +111,9 @@ export function startTerrain(canvas, tip, labels) {
       el.style.opacity = under || hidden ? 0 : 1; });
   }
   function paint() { const now = calm ? 0 : performance.now() / 1000; fly(now); disc.rotateZ(now * 0.02 - disc.userData.turn); disc.userData.turn = now * 0.02; renderer.render(scene, camera); }
-  function loop() { frame = 0; if (!seen || (went === 1 && goal === 1)) return; if (!calm) frame = requestAnimationFrame(loop); const dx = mouse.x - eye.x, dy = mouse.y - eye.y, ds = goal - went; if (Math.abs(dx) + Math.abs(dy) + Math.abs(ds) > 0.002) { eye.x += dx * 0.05; eye.y += dy * 0.05; went = calm || Math.abs(ds) < 0.002 ? goal : went + ds * 0.14; draw(); if (!frame) frame = requestAnimationFrame(loop); } else paint(); }
+  function loop() { frame = 0; if (!seen || (went === 1 && passage.p >= 0.5)) return; if (!calm) frame = requestAnimationFrame(loop); const dx = mouse.x - eye.x, dy = mouse.y - eye.y, to = Math.min(1, passage.p * 2); if (Math.abs(dx) + Math.abs(dy) > 0.002 || to !== went) { eye.x += dx * 0.05; eye.y += dy * 0.05; went = to; draw(); if (!frame) frame = requestAnimationFrame(loop); } else paint(); }
   const wake = () => { if (!frame) frame = requestAnimationFrame(loop); };
-  function size() { w = canvas.clientWidth; h = canvas.clientHeight; renderer.setPixelRatio(sharpness()); renderer.setSize(w, h, false); travel(); draw(); }
+  function size() { w = canvas.clientWidth; h = canvas.clientHeight; renderer.setPixelRatio(sharpness()); renderer.setSize(w, h, false); went = Math.min(1, passage.p * 2); draw(); }
 
   const ray = new THREE.Raycaster();
   function read(e) {
@@ -125,7 +125,7 @@ export function startTerrain(canvas, tip, labels) {
       if (Math.abs(x) < W * 0.8 && z < D / 2 + 1.3 && y <= toY(points(s, r))) { const R = Math.round(Math.min(rows.length - 1, Math.max(0, r))), S = Math.round(s); if (S >= 0 && S < rows[R].length) mark(R, S); break; } }
   }
   canvas.parentElement.addEventListener('pointermove', read); canvas.addEventListener('click', read);
-  addEventListener('resize', size); addEventListener('scroll', () => { if (!seen) return; travel(); wake(); }, { passive: true });
+  addEventListener('resize', size); addEventListener('scroll', () => { if (seen) wake(); }, { passive: true });
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) { size(); wake(); } }).observe(canvas);
   labels.forEach((el, i) => { el.textContent = names[i]; });
   size(); mark(row - 2, narrow() ? 150 : 205);

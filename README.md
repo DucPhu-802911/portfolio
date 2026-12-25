@@ -20,7 +20,7 @@ Trang giới thiệu ba sản phẩm fintech của tôi: [NeoViet 360](https://n
 
 - `src/content/`: toàn bộ chữ của hai thứ tiếng. Sửa nội dung ở đây.
 - `scripts/pages.mjs`: biến nội dung thành 9 trang HTML hoàn chỉnh, nên trang đọc được cả khi tắt JavaScript.
-- `src/terrain.js`, `motifs.js`, `engrave.js`, `lac.js`, `tree.js`, `models.js`, `flight.js` (chuyến bay qua bảy năm VN-Index), `home.js` (xóm làng cuối trang), `soil.js`, `village.js`, `land.js`: các cảnh 3D, vẽ bằng three.js. Laptop và điện thoại cũng được dựng bằng code.
+- `src/terrain.js`, `motifs.js`, `engrave.js`, `lac.js`, `tree.js`, `models.js`, `flight.js` (chuyến bay qua bảy năm VN-Index), `passage.js` (bay xuyên mây từ màn mở đầu sang chuyến bay), `leaves.js` (lá, cỏ, vỏ cây), `home.js` (xóm làng cuối trang), `soil.js`, `village.js`, `land.js`: các cảnh 3D, vẽ bằng three.js. Laptop và điện thoại cũng được dựng bằng code.
 - Mỗi cảnh chỉ tải khi sắp cuộn tới. Máy không có WebGL sẽ thấy ảnh thay thế.
 
 ```

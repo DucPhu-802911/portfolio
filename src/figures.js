@@ -34,13 +34,17 @@ export const PEOPLE = [0, 1].flatMap(() => [...many(5, person), [house, 146], [p
 export const DEER = [0, 1].flatMap(() => [...many(8, [deer, 116]), ...many(5, [crane, 116])]);
 export const perched = [crane, 118];
 
-/** A cloud of scallops and spirals. */
-export function cloud(fill, stroke, flip = 1) {
+/** A cloud of scallops and spirals, as a drawing. */
+export function cloudArt(fill, stroke) {
   const el = document.createElement('canvas'); el.width = 1100; el.height = 560; const c = el.getContext('2d'); c.scale(2, 2); c.translate(6, 14); c.lineJoin = c.lineCap = 'round';
   const bump = (x0, y0, x1, y1, k) => { const dx = x1 - x0, dy = y1 - y0; c.bezierCurveTo(x0 + dx * 0.02 + dy * k, y0 + dy * 0.02 - dx * k, x1 - dx * 0.02 + dy * k, y1 - dy * 0.02 - dx * k, x1, y1); };
   const p = [[72, 206], [38, 142], [86, 82], [172, 56], [252, 78], [308, 128]]; c.beginPath(); c.moveTo(...p[0]); for (let i = 1; i < p.length; i++) bump(...p[i - 1], ...p[i], [0.62, 0.6, 0.62, 0.62, 0.55][i - 1]);
   c.bezierCurveTo(352, 154, 392, 112, 436, 130); c.bezierCurveTo(468, 143, 490, 134, 508, 108); c.bezierCurveTo(518, 150, 486, 178, 442, 166); c.bezierCurveTo(408, 158, 392, 194, 356, 190);
   const q = [[356, 190], [292, 214], [214, 224], [140, 224], [72, 206]]; for (let i = 1; i < q.length; i++) bump(...q[i - 1], ...q[i], 0.42); c.closePath(); c.fillStyle = fill; c.fill(); c.strokeStyle = stroke; c.lineWidth = 6; c.stroke();
   for (const [x, y, r, a, d] of [[112, 142, 40, 2.6, 1], [208, 116, 46, 3.4, 1], [288, 164, 27, 3.6, 1], [188, 190, 21, 0.4, -1]]) { c.beginPath(); for (let i = 0; i <= 60; i++) { const t = i / 60, R = r * (1 - t * 0.86), A = a + d * t * Math.PI * 3.5; c.lineTo(x + Math.cos(A) * R, y + Math.sin(A) * R); } c.lineWidth = 5.5; c.stroke(); }
-  const map = new THREE.CanvasTexture(el); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 560 / 1100), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide })); m.userData.flip = flip; return m;
+  return el;
+}
+/** The same cloud, to hang in a scene. */
+export function cloud(fill, stroke, flip = 1) {
+  const map = new THREE.CanvasTexture(cloudArt(fill, stroke)); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 560 / 1100), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide })); m.userData.flip = flip; return m;
 }
