@@ -34,7 +34,7 @@ export default {
     ],
     hack: { title: 'The Finnovative Hackathon 2025', text: 'I ran data and operations on the organising team, and am vice head of content at the FESE Club. I wrote the challenge briefs and judging material, cleaned the registration data for sponsors, and built the results dashboard.', stats: [['Over 1,000', 'participants'], ['Over 250', 'teams'], ['Over 20', 'universities']] }
   },
-  end: { title: 'Let’s talk about data and fintech', place: 'Ho Chi Minh City. The motifs, Lạc birds and 3D models on this page are all drawn in code.' },
+  end: { title: 'Let’s talk about data and fintech' },
   missing: { title: 'This page does not exist', text: 'The address may have changed.', cta: 'Go to the main page' },
   projects
 };

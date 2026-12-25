@@ -34,7 +34,7 @@ export default {
     ],
     hack: { title: 'The Finnovative Hackathon 2025', text: 'Tôi phụ trách dữ liệu và vận hành trong ban tổ chức, đồng thời là Phó ban Nội dung CLB FESE. Tôi soạn đề bài và tài liệu chấm, làm sạch dữ liệu đăng ký cho nhà tài trợ, và dựng dashboard kết quả.', stats: [['Hơn 1.000', 'người tham gia'], ['Hơn 250', 'đội'], ['Hơn 20', 'trường đại học']] }
   },
-  end: { title: 'Cùng nói chuyện về dữ liệu và fintech', place: 'TP. Hồ Chí Minh. Hoa văn, chim lạc và mô hình trên trang đều được vẽ bằng code.' },
+  end: { title: 'Cùng nói chuyện về dữ liệu và fintech' },
   missing: { title: 'Trang này không có', text: 'Đường dẫn có thể đã đổi.', cta: 'Về trang chính' },
   projects
 };

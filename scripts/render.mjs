@@ -50,7 +50,6 @@ ${body}
 <div class="end-text"><h2>${esc(t.end.title)}</h2>
 <p><a class="mail" href="mailto:${MAIL}">${MAIL}</a></p>
 <p class="links">${out(LINKEDIN, 'link', 'LinkedIn')}${out(GITHUB, 'link', 'GitHub')}</p></div>
-<small>${esc(t.end.place)}</small>
 </footer>
 <script type="module" src="/src/main.js"></script>
 </body>
