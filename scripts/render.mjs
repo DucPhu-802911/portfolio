@@ -23,7 +23,7 @@ const STOCK_DAY = '2026-12-24';
 const star = Array.from({ length: 28 }, (_, i) => { const a = (i / 28) * Math.PI * 2, r = i % 2 ? 5 : 11.5; return `${(12 + Math.sin(a) * r).toFixed(1)},${(12 - Math.cos(a) * r).toFixed(1)}`; }).join(' ');
 const out = (href, cls, text) => `<a class="${cls}" href="${href}" target="_blank" rel="noopener">${esc(text)}</a>`;
 
-function shell(t, { path, twin, title, description, image, page, body, index = true }) {
+function shell(t, { path, twin, title, description, image, page, body, index = true, flight = '' }) {
   const here = SITE + path, there = SITE + twin, [viUrl, enUrl] = t.lang === 'vi' ? [here, there] : [there, here];
   return `<!doctype html>
 <html lang="${t.lang}">
@@ -45,16 +45,28 @@ ${index ? `<link rel="canonical" href="${here}"><link rel="alternate" hreflang="
 <nav aria-label="${esc(t.nav.main)}"><a href="${homePath(t.lang)}#projects">${esc(t.nav.projects)}</a><a href="${homePath(t.lang)}#about">${esc(t.nav.about)}</a><a href="#contact">${esc(t.nav.contact)}</a><a class="lang" href="${twin}" hreflang="${t.other}" lang="${t.other}" aria-label="${esc(t.otherName)}">${t.otherLabel}</a></nav>
 </header>
 ${body}
+<div class="journey">
+<div class="field dusk"><canvas id="dusk" aria-hidden="true"></canvas>${flight && `<div class="years" aria-hidden="true">${[...new Set(days.map(([d]) => d.slice(0, 4)))].map((y) => `<span>${y}</span>`).join('')}</div><p class="tip" aria-hidden="true"><b></b><span></span></p>`}</div>
+${flight}
 <footer class="end" id="contact" data-nav="dusk">
-<canvas id="dusk" aria-hidden="true"></canvas>
 <div class="end-text"><h2>${esc(t.end.title)}</h2>
 <p><a class="mail" href="mailto:${MAIL}">${MAIL}</a></p>
 <p class="links">${out(LINKEDIN, 'link', 'LinkedIn')}${out(GITHUB, 'link', 'GitHub')}</p></div>
 </footer>
+</div>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>
 `;
+}
+
+/** The seven stops of the flight over the index, one a year. */
+function flight(t) {
+  const f = t.flight, stop = ([day, h, p]) => { const v = days.find((d) => d[0] === day)[1]; return `<li class="leg" data-day="${day}"><div><h3>${esc(h)}</h3><p class="leg-day"><time datetime="${day}">${date(day, t.lang)}</time> <b>${number(v, t.lang, 2)} ${esc(t.hero.points)}</b></p><p>${esc(p)}</p></div></li>`; };
+  return `<section class="flight" data-nav="flight" aria-labelledby="flight">
+<div class="leg leg-lead"><div><h2 id="flight">${esc(f.title)}</h2><p>${esc(f.text)}</p></div></div>
+<ol>${f.stops.map(stop).join('\n')}</ol>
+</section>`;
 }
 
 export function home(lang) {
@@ -70,7 +82,7 @@ ${c.beats.map(([h, p], i) => `<div class="beat"><h3>${esc(h)}</h3><p>${esc(p)}</
 </div></section>`;
   };
   const a = t.about;
-  return shell(t, { path: homePath(lang), twin: homePath(t.other), title: t.title, description: t.description, image: `home-${lang}`, page: 'home', body: `<main id="main">
+  return shell(t, { path: homePath(lang), twin: homePath(t.other), title: t.title, description: t.description, image: `home-${lang}`, page: 'home', flight: flight(t), body: `<main id="main">
 <section class="hero" id="top" data-nav="clear">
 <div class="field"><img class="still" src="/src/shots/field.webp" alt="" width="1600" height="900" loading="lazy"><canvas id="terrain" aria-hidden="true"></canvas>
 <div class="years" aria-hidden="true">${'<span></span>'.repeat(7)}</div><p class="tip" aria-hidden="true"><b></b><span></span></p>

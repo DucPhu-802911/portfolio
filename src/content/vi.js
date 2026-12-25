@@ -34,6 +34,18 @@ export default {
     ],
     hack: { title: 'The Finnovative Hackathon 2025', text: 'Tôi phụ trách dữ liệu và vận hành trong ban tổ chức, đồng thời là Phó ban Nội dung CLB FESE. Tôi soạn đề bài và tài liệu chấm, làm sạch dữ liệu đăng ký cho nhà tài trợ, và dựng dashboard kết quả.', stats: [['Hơn 1.000', 'người tham gia'], ['Hơn 250', 'đội'], ['Hơn 20', 'trường đại học']] }
   },
+  flight: {
+    title: 'Bay qua bảy năm VN\u2011Index', text: 'Đàn chim lạc bay theo giá đóng cửa của từng phiên. Trời mưa khi chỉ số thấp hơn hai tháng trước, lúa chín khi chỉ số cao hơn. Mỗi tia sét là một phiên mất từ 4,5% trở lên.',
+    stops: [
+      ['2020-03-24', 'Covid\u201119 kéo xuống đáy', 'Đây là điểm thấp nhất của cả bảy năm, giữa đợt dịch đầu tiên.'],
+      ['2021-11-25', 'Lần đầu vượt 1.500 điểm', 'Trong 11 tháng, người trong nước mở hơn 1,3 triệu tài khoản chứng khoán, nhiều hơn cả bốn năm trước cộng lại.'],
+      ['2022-11-15', 'Mất 617 điểm từ đỉnh tháng 1', 'Chỉ số giảm 40%. Trái phiếu doanh nghiệp mất niềm tin, cổ phiếu mua bằng tiền vay bị bán giải chấp hàng loạt.'],
+      ['2023-09-06', 'Lấy lại 334 điểm từ đáy', 'Mức cao nhất của năm 2023, gần mười tháng sau ngày thấp nhất năm 2022.'],
+      ['2024-06-13', 'Chạm 1.300 điểm rồi lùi', 'Cả năm chỉ có 2 phiên đóng cửa trên 1.300 điểm.'],
+      ['2025-04-03', 'Phiên giảm mạnh nhất bảy năm', 'Mỹ công bố thuế 46% với hàng Việt Nam. Ngày 9/4 chỉ số còn 1.094 điểm, cuối năm đã lên 1.784 điểm.'],
+      ['2026-05-18', 'Đỉnh cao nhất bảy năm', 'Từ đây chỉ số lùi 18,5% cho tới ngày 24/12/2026, rồi đàn chim bay về làng.']
+    ]
+  },
   end: { title: 'Cùng nói chuyện về dữ liệu và fintech' },
   missing: { title: 'Trang này không có', text: 'Đường dẫn có thể đã đổi.', cta: 'Về trang chính' },
   projects

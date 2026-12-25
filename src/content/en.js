@@ -34,6 +34,18 @@ export default {
     ],
     hack: { title: 'The Finnovative Hackathon 2025', text: 'I ran data and operations on the organising team, and am vice head of content at the FESE Club. I wrote the challenge briefs and judging material, cleaned the registration data for sponsors, and built the results dashboard.', stats: [['Over 1,000', 'participants'], ['Over 250', 'teams'], ['Over 20', 'universities']] }
   },
+  flight: {
+    title: 'A flight over seven years of the VN\u2011Index', text: 'The Lạc birds follow the closing price of every session. It rains when the index is below its level two months earlier, and the rice ripens when it is above. Each bolt of lightning is a session that lost 4.5% or more.',
+    stops: [
+      ['2020-03-24', 'Covid\u201119 brings the low', 'The lowest close of all seven years, during the first wave.'],
+      ['2021-11-25', 'Above 1,500 for the first time', 'In 11 months, investors in Vietnam opened over 1.3 million new accounts, more than in the four years before put together.'],
+      ['2022-11-15', 'Down 617 points since January', 'A fall of 40%. Trust in corporate bonds broke, and shares bought with borrowed money were sold off by force.'],
+      ['2023-09-06', '334 points up from the low', 'The highest close of 2023, almost ten months after the lowest day of 2022.'],
+      ['2024-06-13', 'Touching 1,300, then back', 'Only 2 sessions in the whole year closed above 1,300 points.'],
+      ['2025-04-03', 'The worst day in seven years', 'The US announced a 46% tariff on Vietnamese goods. By 9 April the index was at 1,094 points; it ended the year at 1,784.'],
+      ['2026-05-18', 'The highest peak in seven years', 'From here the index fell 18.5% by 24 December 2026, and the birds turn for home.']
+    ]
+  },
   end: { title: 'Let’s talk about data and fintech' },
   missing: { title: 'This page does not exist', text: 'The address may have changed.', cta: 'Go to the main page' },
   projects

@@ -1,14 +1,14 @@
 const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
 
 // Scenes load when they are about to be seen. Where one cannot run, the page keeps its picture and its text.
-const near = (el, margin, go) => { const o = new IntersectionObserver(([e]) => { if (e.isIntersecting) { o.disconnect(); go().catch((err) => { console.warn('Scene not available:', err.message); el.closest('section, footer')?.classList.add('flat'); }); } }, { rootMargin: margin }); o.observe(el); };
+const near = (el, margin, go) => { const o = new IntersectionObserver(([e]) => { if (e.isIntersecting) { o.disconnect(); go().catch((err) => { console.warn('Scene not available:', err.message); el.closest('section, .journey')?.classList.add('flat'); }); } }, { rootMargin: margin }); o.observe(el); };
 document.fonts.load('700 40px Phudu', 'ABCDE').finally(() => {
   const field = $('#terrain'), tree = $('#tree'), dusk = $('#dusk');
-  if (field) near(field, '0px', async () => (await import('./terrain.js')).startTerrain(field, $('.hero .tip'), $$('.years span')));
+  if (field) near(field, '0px', async () => (await import('./terrain.js')).startTerrain(field, $('.hero .tip'), $$('.hero .years span')));
   for (const s of $$('[data-devices]')) near(s, '120%', async () => (await import('./scenes.js')).show(s));
   for (const s of $$('[data-motif]')) near(s, '0px', async () => (await import('./scenes.js')).motif(s));
   if (tree) near(tree, '80%', async () => (await import('./tree.js')).startTree(tree));
-  if (dusk) near(dusk, '80%', async () => (await import('./terrain.js')).startTerrain(dusk, null, [], { water: true }));
+  if (dusk) near(dusk, '80%', async () => (await import('./flight.js')).startFlight(dusk));
 });
 
 // The bar takes the colour of the section under it.

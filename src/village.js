@@ -1,6 +1,18 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
+/** Tufts of rice swaying in the wind. plants: [x, y, z, colour?]; rnd gives each its turn and size. */
+export function paddy(plants, time, rnd, size = 1) {
+  const blades = [], shade = [], root = new THREE.Color('#7f8a35'), tip = new THREE.Color('#ffc94a');
+  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2, c = Math.cos(a), d = Math.sin(a), o = 0.34 + (i % 3) * 0.14; blades.push(-d * 0.07, 0, c * 0.07, d * 0.07, 0, -c * 0.07, c * o, 1 - (i % 3) * 0.14, d * o); shade.push(...root.toArray(), ...root.toArray(), ...tip.toArray()); }
+  const tuft = new THREE.BufferGeometry(); tuft.setAttribute('position', new THREE.Float32BufferAttribute(blades, 3)); tuft.setAttribute('color', new THREE.Float32BufferAttribute(shade, 3));
+  const cloth = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  cloth.onBeforeCompile = (s) => { s.uniforms.uTime = time; s.vertexShader = `uniform float uTime;\n${s.vertexShader}`.replace('#include <begin_vertex>', '#include <begin_vertex>\nvec3 p0 = instanceMatrix[3].xyz; float gust = sin(uTime * 1.5 - p0.x * 0.9 + p0.z * 0.5) + 0.5 * sin(uTime * 2.7 - p0.x * 2.1); transformed.x += (gust * 0.2 + 0.12) * position.y * position.y;'); };
+  const rice = new THREE.InstancedMesh(tuft, cloth, plants.length), m = new THREE.Matrix4(), tone = new THREE.Color(), p = new THREE.Vector3(), k = new THREE.Vector3(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+  plants.forEach(([x, y, z, hue], i) => { const s = (0.13 + rnd() * 0.055) * size; rice.setMatrixAt(i, m.compose(p.set(x, y, z), q.setFromAxisAngle(up, rnd() * 6.28), k.set(s, s * 1.15, s))); rice.setColorAt(i, hue ? tone.copy(hue).multiplyScalar(0.82 + rnd() * 0.36) : tone.setScalar(0.82 + rnd() * 0.36)); });
+  return rice;
+}
+
 /** A hamlet for the terraces at dusk: ripe rice, stilt houses with their lamps lit, a clay road, areca palms, bamboo, people in palm-leaf hats, a buffalo and a watch hut on the ridge. */
 export function village(scene, { ground, level, layout, calm }) {
   let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -75,20 +87,14 @@ export function village(scene, { ground, level, layout, calm }) {
   mesh.castShadow = true; scene.add(mesh, glow);
 
   // Ripe rice on the wider terraces, in rows, never on a wall, a road or a yard.
-  const time = { value: 0 }, blades = [], shade = [], root = new THREE.Color('#7f8a35'), tip = new THREE.Color('#ffc94a');
-  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2, c = Math.cos(a), d = Math.sin(a), o = 0.34 + (i % 3) * 0.14; blades.push(-d * 0.07, 0, c * 0.07, d * 0.07, 0, -c * 0.07, c * o, 1 - (i % 3) * 0.14, d * o); shade.push(...root.toArray(), ...root.toArray(), ...tip.toArray()); }
-  const tuft = new THREE.BufferGeometry(); tuft.setAttribute('position', new THREE.Float32BufferAttribute(blades, 3)); tuft.setAttribute('color', new THREE.Float32BufferAttribute(shade, 3));
+  const time = { value: 0 };
   const yards = [...layout.houses, layout.hut].map(([x, z, , s]) => [x, z, 0.62 * s]).concat([[layout.buffalo[0], layout.buffalo[1], 0.35]]), plants = [], [x0, x1, z0, z1] = layout.rice, gap = layout.gap;
   for (let z = z0; z < z1; z += gap * 1.5) for (let x = x0; x < x1; x += gap) {
     const px = x + (rnd() - 0.5) * gap * 0.5, pz = z + (rnd() - 0.5) * gap * 0.35, l = level(px, pz);
     if (Math.sin(l * 2.4 + 1) < -0.35 || [[0.07, 0], [-0.07, 0], [0, 0.09], [0, -0.09]].some(([a, b]) => level(px + a, pz + b) !== l)) continue;
     if (yards.some(([a, b, r]) => Math.hypot(px - a, pz - b) < r) || spots.some((p) => Math.abs(p.x - px) < 0.2 && Math.abs(p.z - pz) < 0.2)) continue; plants.push([px, ground(px, pz), pz]);
   }
-  const cloth = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
-  cloth.onBeforeCompile = (s) => { s.uniforms.uTime = time; s.vertexShader = `uniform float uTime;\n${s.vertexShader}`.replace('#include <begin_vertex>', '#include <begin_vertex>\nvec3 p0 = instanceMatrix[3].xyz; float gust = sin(uTime * 1.5 - p0.x * 0.9 + p0.z * 0.5) + 0.5 * sin(uTime * 2.7 - p0.x * 2.1); transformed.x += (gust * 0.2 + 0.12) * position.y * position.y;'); };
-  const rice = new THREE.InstancedMesh(tuft, cloth, plants.length), m = new THREE.Matrix4(), tone = new THREE.Color();
-  plants.forEach(([x, y, z], i) => { const s = 0.13 + rnd() * 0.055; rice.setMatrixAt(i, m.compose(V(x, y, z), new THREE.Quaternion().setFromAxisAngle(Y, rnd() * 6.28), V(s, s * 1.15, s))); rice.setColorAt(i, tone.setScalar(0.82 + rnd() * 0.36)); });
-  rice.frustumCulled = false; scene.add(rice);
+  const rice = paddy(plants, time, rnd); rice.frustumCulled = false; scene.add(rice);
 
   // Kitchen smoke over one roof.
   const [sx, sz, , ss] = layout.houses[0], smoke = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 2.4).translate(0, 1.2, 0), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uTime: time }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform float uTime; varying vec2 vUv; void main() { float y = vUv.y, x = vUv.x - 0.32 - y * 0.24 - sin(y * 7.0 - uTime * 0.8) * 0.07 * y - sin(y * 15.0 - uTime * 1.3) * 0.02; float w = 0.018 + y * 0.1; float a = exp(-x * x / (w * w)) * smoothstep(0.0, 0.08, y) * pow(1.0 - y, 1.3); gl_FragColor = vec4(0.98, 0.96, 0.9, a * 0.6); }' }));

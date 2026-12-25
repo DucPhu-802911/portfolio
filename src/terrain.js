@@ -2,39 +2,15 @@ import * as THREE from 'three';
 import { contours } from 'd3-contour';
 import { sun as sunDisc } from './engrave.js';
 import { Flock } from './lac.js';
-import { village } from './village.js';
 import { cloud } from './figures.js';
-import days from './vnindex.json';
+import { W, ROW, LOW, HIGH, TALL, STEP, D, rows, names, slots, days, points, terrace, toX, toY, toZ, wave, ease } from './land.js';
 import { Line2 } from 'three/addons/lines/Line2.js';
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { isNarrow, isCalm, sharpness } from './screen.js';
 
-const W = 19, ROW = 1.75, LOW = 640, HIGH = 1930, TALL = 3.5, STEP = 38;
-const years = {};
-for (const [date, close] of days) (years[date.slice(0, 4)] ||= []).push([date, close]);
-const names = Object.keys(years), rows = names.map((y) => years[y]);
-const slots = Math.max(...rows.map((r) => r.length));
-const D = ROW * (rows.length - 1);
-
-const smooth = rows.map((r) => Array.from({ length: slots }, (_, i) => {
-  let sum = 0, n = 0;
-  for (let k = -5; k <= 5; k++) { sum += r[Math.min(r.length - 1, Math.max(0, i + k))][1]; n++; }
-  return sum / n;
-}));
-const sample = (r, x) => { const i = Math.min(slots - 1.001, Math.max(0, x)), a = Math.floor(i); return smooth[r][a] + (smooth[r][a + 1] - smooth[r][a]) * (i - a); };
-/** Index points at a place: x in sessions, z in years, eased from one year to the next. */
-function points(x, z) {
-  const c = Math.min(rows.length - 1, Math.max(0, z)), a = Math.min(rows.length - 2, Math.floor(c)), t = c - a, e = t * t * (3 - 2 * t);
-  return sample(a, x) * (1 - e) + sample(a + 1, x) * e;
-}
-const terrace = (p) => LOW + Math.floor((p - LOW) / STEP) * STEP;
-const toY = (p) => ((p - LOW) / (HIGH - LOW)) * TALL;
-const toX = (i) => (i / (slots - 1) - 0.5) * W, toZ = (r) => D / 2 - r * ROW;
-
 // Past the first and last session there is no data, only landscape: the hills wind down in terraces to a valley.
-const FLOOR = LOW - 5 * STEP, wave = (x, z) => Math.sin(x * 0.55 + z * 0.35) + Math.sin(z * 0.8 - x * 0.27 + 1.7) * 0.8 + Math.sin(x * 1.25 + z * 1.05 + 0.6) * 0.45;
-const ease = (t) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); };
+const FLOOR = LOW - 5 * STEP;
 /** Index points of the land at a place in the scene. Inside the seven years this is the data, untouched. */
 function land(x, z) {
   const s = (x / W + 0.5) * (slots - 1), r = (D / 2 - z) / ROW, ox = Math.max(0, Math.abs(x) - W / 2), oz = Math.max(0, Math.abs(z) - D / 2), away = Math.hypot(ox, oz * 1.25);
@@ -48,53 +24,40 @@ function land(x, z) {
 const ramp = [[0, '#4f7d2c'], [0.22, '#86a233'], [0.42, '#d9b62e'], [0.66, '#f6b317'], [1, '#ffd45c']].map(([t, c]) => [t, new THREE.Color(c)]);
 function tint(t, out) { for (let i = 1; i < ramp.length; i++) if (t <= ramp[i][0] || i === ramp.length - 1) { const [a, ca] = ramp[i - 1], [b, cb] = ramp[i]; return out.copy(ca).lerp(cb, Math.min(1, Math.max(0, (t - a) / (b - a)))); } }
 
-// Where the hamlet stands: [x, z, turn, size]; people also bend; areca palms are [x, z, height, size].
-const HAMLET = {
-  wide: { houses: [[-3.6, -1.9, 0.35, 1], [-2.1, -2.5, -0.15, 0.95], [-4.9, -2.7, 0.5, 0.9], [-0.6, -1.7, -0.4, 0.95]], hut: [3.5, -5.5, -0.35, 1.15], buffalo: [1.8, 0.35, 2.7, 0.75],
-    areca: [[-4.4, -1.8, 1.9, 1], [-2.9, -2.9, 2.1, 1], [-1.4, -2.6, 1.8, 1], [0.2, -2.1, 2, 1]], bamboo: [[-5.9, -2.2, 1.1], [5.9, -2.6, 1.2], [6.5, -2.2, 1]],
-    people: [[3.1, -0.3, -0.6, 0.62, 0.8], [3.8, -0.7, 0.5, 0.62, 0.9], [0.75, 0.9, 1.3, 0.62, 0]],
-    roads: [[[-0.6, 6], [0.2, 3.6], [-0.9, 1.8], [-0.1, 0.2], [-1.6, -1], [-3.6, -1]], [[-0.1, 0.2], [1.3, -1.1], [2.4, -2.4], [1.9, -3.6], [2.9, -4.5], [3.4, -5]]], rice: [-9.5, 9.5, -5.2, 5.5], gap: 0.105 },
-  tall: { houses: [[-1.6, -1.9, 0.35, 0.95], [0, -2.4, -0.2, 0.9]], hut: [2.1, -5.5, -0.35, 1.15], buffalo: [1.35, 0.7, 2.7, 0.75],
-    areca: [[-2.4, -2.1, 1.9, 1], [-0.8, -2.8, 2.1, 1]], bamboo: [[2.9, -2.4, 1.1]], people: [[2.3, -0.1, -0.6, 0.62, 0.8], [0.45, 0.9, 1.3, 0.62, 0]],
-    roads: [[[-0.8, 6], [0, 3.4], [-0.9, 1.8], [-0.2, 0.2], [-0.8, -1.1], [-1.6, -1.2]], [[-0.2, 0.2], [0.9, -1.2], [1.7, -2.6], [1.3, -3.7], [2, -5]]], rice: [-4.6, 5, -5.2, 7], gap: 0.115 },
-};
-
-/** The hills of the VN-Index. With { water: true } the same hills stand flooded at dusk, still and without data points. */
-export function startTerrain(canvas, tip, labels, { water = false } = {}) {
+/** The opening: the hills of the VN-Index, one strip per year. */
+export function startTerrain(canvas, tip, labels) {
   const calm = isCalm(), en = document.documentElement.lang === 'en';
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
-  const scene = new THREE.Scene(); scene.fog = new THREE.Fog(water ? '#eec98a' : '#e2ebe0', 15, 30);
+  const scene = new THREE.Scene(); scene.fog = new THREE.Fog('#e2ebe0', 15, 30);
   const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 120), low = new THREE.PerspectiveCamera(32, 1, 0.1, 120), high = new THREE.Object3D();
 
   // Stacked contour slabs: each terrace is one flat step of STEP points with a clean wall.
-  const NX = isNarrow() ? 220 : 320, NZ = isNarrow() ? 160 : 230, edgeX = water ? 0.42 : 0.62, edgeZ = water ? 1.1 : 4.6, grid = new Float64Array(NX * NZ);
+  const NX = isNarrow() ? 220 : 320, NZ = isNarrow() ? 160 : 230, edgeX = 0.62, edgeZ = 4.6, grid = new Float64Array(NX * NZ);
   const gx = (i) => (i / (NX - 1)) * (1 + edgeX * 2) - edgeX, gz = (j) => (j / (NZ - 1)) * (rows.length - 1 + edgeZ * 2) - edgeZ;
-  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) grid[j * NX + i] = water ? points(gx(i) * (slots - 1), gz(j)) : land((gx(i) - 0.5) * W, D / 2 - gz(j) * ROW);
+  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) grid[j * NX + i] = land((gx(i) - 0.5) * W, D / 2 - gz(j) * ROW);
   // From above, the far side of the land dissolves into mist instead of ending in a cut.
-  const mist = { value: 0 }, upright = { value: 0 }, misty = (m) => { if (!water) m.onBeforeCompile = (s) => { s.uniforms.uMist = mist; s.uniforms.uUpright = upright; s.vertexShader = `varying vec3 vLand;\n${s.vertexShader}`.replace('#include <project_vertex>', '#include <project_vertex>\nvLand = (modelMatrix * vec4(transformed, 1.0)).xyz;'); s.fragmentShader = `uniform float uMist, uUpright; varying vec3 vLand;\n${s.fragmentShader}`.replace('#include <dithering_fragment>', `float gone = smoothstep(0.0, 1.0, uUpright > 0.5 ? max((-vLand.x - ${(W / 2 + 0.9).toFixed(2)}) / 1.5, (-vLand.z - ${(D / 2 + 3.5).toFixed(2)}) / 3.0) : (max(0.0, -vLand.z - ${(D / 2 + 1.2).toFixed(2)}) + max(0.0, abs(vLand.x) - ${(W / 2 + 1.5).toFixed(2)}) * 0.3 * smoothstep(5.0, -4.0, vLand.z)) / 3.4) * uMist; gl_FragColor *= 1.0 - gone;`); }; return m; };
+  const mist = { value: 0 }, upright = { value: 0 }, misty = (m) => { m.onBeforeCompile = (s) => { s.uniforms.uMist = mist; s.uniforms.uUpright = upright; s.vertexShader = `varying vec3 vLand;\n${s.vertexShader}`.replace('#include <project_vertex>', '#include <project_vertex>\nvLand = (modelMatrix * vec4(transformed, 1.0)).xyz;'); s.fragmentShader = `uniform float uMist, uUpright; varying vec3 vLand;\n${s.fragmentShader}`.replace('#include <dithering_fragment>', `float gone = smoothstep(0.0, 1.0, uUpright > 0.5 ? max((-vLand.x - ${(W / 2 + 0.9).toFixed(2)}) / 1.5, (-vLand.z - ${(D / 2 + 3.5).toFixed(2)}) / 3.0) : (max(0.0, -vLand.z - ${(D / 2 + 1.2).toFixed(2)}) + max(0.0, abs(vLand.x) - ${(W / 2 + 1.5).toFixed(2)}) * 0.3 * smoothstep(5.0, -4.0, vLand.z)) / 3.4) * uMist; gl_FragColor *= 1.0 - gone;`); }; return m; };
   const c = new THREE.Color(), at = ([i, j]) => new THREE.Vector2((gx(i - 0.5) - 0.5) * W, gz(j - 0.5) * ROW - D / 2), thick = (STEP / (HIGH - LOW)) * TALL;
-  for (const { value, coordinates } of contours().size([NX, NZ]).thresholds(Array.from({ length: Math.ceil((HIGH - FLOOR) / STEP) }, (_, k) => FLOOR + k * STEP).filter((v) => !water || v >= LOW))(grid)) {
+  for (const { value, coordinates } of contours().size([NX, NZ]).thresholds(Array.from({ length: Math.ceil((HIGH - FLOOR) / STEP) }, (_, k) => FLOOR + k * STEP))(grid)) {
     const shapes = coordinates.map(([ring, ...holes]) => { const s = new THREE.Shape(ring.map(at)); s.holes = holes.map((q) => new THREE.Path(q.map(at))); return s; });
     if (!shapes.length) continue;
     const slab = new THREE.ExtrudeGeometry(shapes, { depth: thick, bevelEnabled: false }); slab.rotateX(-Math.PI / 2);
     tint((value - LOW) / (HIGH - LOW), c); const k = Math.round((value - LOW) / STEP);
-    const mesh = new THREE.Mesh(slab, water ? [new THREE.MeshBasicMaterial({ color: new THREE.Color('#5f9c8d').lerp(new THREE.Color('#f8cf83'), Math.min(1, Math.max(0, (value - LOW) / (HIGH - LOW) * 1.1 + (k % 3 - 1) * 0.12))) }), new THREE.MeshLambertMaterial({ color: k % 2 ? '#3d5a2c' : '#2f4a2a' })] : [misty(new THREE.MeshLambertMaterial({ color: c.clone().multiplyScalar(k % 2 ? 0.94 : 1.04) })), misty(new THREE.MeshLambertMaterial({ color: c.clone().multiplyScalar(0.5) }))]);
+    const mesh = new THREE.Mesh(slab, [misty(new THREE.MeshLambertMaterial({ color: c.clone().multiplyScalar(k % 2 ? 0.94 : 1.04) })), misty(new THREE.MeshLambertMaterial({ color: c.clone().multiplyScalar(0.5) }))]);
     mesh.position.y = toY(value) - thick; mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
   }
-  const sun = new THREE.DirectionalLight('#fff1cf', 3.1); sun.position.set(-9, 7.5, 2).multiplyScalar(water ? 1 : 2.4); sun.castShadow = true;
-  Object.assign(sun.shadow.camera, water ? { left: -13, right: 13, top: 10, bottom: -10, near: 0.5, far: 30 } : { left: -16, right: 16, top: 17, bottom: -17, near: 0.5, far: 60 }); sun.shadow.mapSize.setScalar(isNarrow() ? 1024 : 2048); sun.shadow.bias = -0.0012; sun.shadow.normalBias = 0.03;
+  const sun = new THREE.DirectionalLight('#fff1cf', 3.1); sun.position.set(-9, 7.5, 2).multiplyScalar(2.4); sun.castShadow = true;
+  Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 17, bottom: -17, near: 0.5, far: 60 }); sun.shadow.mapSize.setScalar(isNarrow() ? 1024 : 2048); sun.shadow.bias = -0.0012; sun.shadow.normalBias = 0.03;
   scene.add(sun, new THREE.HemisphereLight('#dff0fb', '#9a7a2a', 1.5));
 
   renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
 
-  const disc = water ? sunDisc('#e06a30', '#a83c16', '#ffc65a', '#c44f1e', '#f6a368') : sunDisc('#6ba18d', '#2f6350', '#efb63a', '#457f6b', '#b9dac6'); scene.add(disc);
-  const stone = (x, z) => terrace(points((x / W + 0.5) * (slots - 1), (D / 2 - z) / ROW));
-  const hamlet = water ? village(scene, { calm, ground: (x, z) => toY(stone(x, z)), level: (x, z) => Math.round((stone(x, z) - LOW) / STEP), layout: isNarrow() ? HAMLET.tall : HAMLET.wide }) : null;
-  const flock = water ? null : new Flock(3); if (flock) scene.add(flock.group);
+  const disc = sunDisc('#6ba18d', '#2f6350', '#efb63a', '#457f6b', '#b9dac6'); scene.add(disc);
+  const flock = new Flock(3); scene.add(flock.group);
   const mat = new THREE.Matrix4(), tilt = new THREE.Matrix4(), size3 = new THREE.Vector3();
   // Clouds drift slowly to the right; [start, height, width in screen heights, speed, mirrored]
-  const sky = water ? [] : [[0.03, 0.2, 0.36, 0.0042, 1], [0.27, 0.4, 0.25, 0.0062, -1], [0.62, 0.115, 0.22, 0.0055, 1], [0.7, 0.36, 0.33, 0.0048, -1], [0.98, 0.23, 0.28, 0.0062, 1]].map(([x, y, s, v, f]) => { const m = cloud('#eef4ea', '#c98d1c', f); scene.add(m); return { m, x, y, s, v }; });
+  const sky = [[0.03, 0.2, 0.36, 0.0042, 1], [0.27, 0.4, 0.25, 0.0062, -1], [0.62, 0.115, 0.22, 0.0055, 1], [0.7, 0.36, 0.33, 0.0048, -1], [0.98, 0.23, 0.28, 0.0062, 1]].map(([x, y, s, v, f]) => { const m = cloud('#eef4ea', '#c98d1c', f); scene.add(m); return { m, x, y, s, v }; });
   const beam = new THREE.Vector3(), narrow = isNarrow;
   /** The world point seen at a place on the screen (0..1 from the top left), at depth z. */
   const seenAt = (x, y, z) => { beam.set(x * 2 - 1, 1 - y * 2, 0.5).unproject(low).sub(low.position); return beam.multiplyScalar((z - low.position.z) / beam.z).add(low.position); };
@@ -131,13 +94,13 @@ export function startTerrain(canvas, tip, labels, { water = false } = {}) {
   const mouse = { x: 0, y: 0 }, eye = { x: 0, y: 0 }; let w = 1, h = 1, seen = false, frame = 0;
   const v = new THREE.Vector3(), place = (el, x, y, z) => { v.set(x, y, z).project(camera); el.style.transform = `translate(${((v.x + 1) / 2) * w}px, ${((1 - v.y) / 2) * h}px)`; };
   // Scrolling the opening lifts the camera (rise 0..1) until all seven strips lie open below it.
-  const hero = tip && canvas.closest('.hero'), bar = hero?.querySelector('.field-bar'), words = water ? canvas.parentElement.querySelector('.links') : null; let goal = 0, went = 0, rise = 0, tall = false, shift = 0;
+  const hero = tip && canvas.closest('.hero'), bar = hero?.querySelector('.field-bar'); let goal = 0, went = 0, rise = 0, tall = false, shift = 0;
   const travel = () => { goal = hero ? Math.min(1, Math.max(0, -hero.getBoundingClientRect().top / Math.max(1, hero.offsetHeight - innerHeight) / 0.72)) : 0; };
   const from = new THREE.Quaternion(), look = new THREE.Vector3();
   function aim() {
     tall = narrow(); upright.value = tall ? 1 : 0; rise = went * went * (3 - 2 * went); mist.value = Math.min(1, Math.max(0, (rise - 0.2) * 3)); const lift = Math.min(1, went * 3);
     for (const k of [camera, low]) { k.fov = tall ? 44 : 32; k.aspect = w / h; }
-    low.position.set(-1.6 + eye.x * 0.7, (tall ? 8.2 : 7) + eye.y * 0.35, tall ? 14.5 : 13.6); low.lookAt(tall ? 0.6 : 0.2, tall || water ? 4.1 : 5.2, -1); low.updateProjectionMatrix(); low.updateMatrixWorld();
+    low.position.set(-1.6 + eye.x * 0.7, (tall ? 8.2 : 7) + eye.y * 0.35, tall ? 14.5 : 13.6); low.lookAt(tall ? 0.6 : 0.2, tall ? 4.1 : 5.2, -1); low.updateProjectionMatrix(); low.updateMatrixWorld();
     camera.position.copy(low.position); camera.quaternion.copy(low.quaternion); camera.clearViewOffset(); shift = 0;
     if (rise > 0) {
       // Upright screens turn a quarter: the strips become columns, January at the top, 2020 on the left.
@@ -148,14 +111,12 @@ export function startTerrain(canvas, tip, labels, { water = false } = {}) {
       scene.fog.near = 15 + rise * 60; scene.fog.far = 30 + rise * 90;
     } else { scene.fog.near = 15; scene.fog.far = 30; }
     camera.updateProjectionMatrix(); camera.updateMatrixWorld();
-    // In a low window the hills step down so that they never run behind the links.
-    if (words) { const over = words.getBoundingClientRect().bottom - canvas.getBoundingClientRect().top + 22 - h * 0.485; if (over > 0) { shift = -Math.min(over, h * 0.16); for (const k of [camera, low]) { k.setViewOffset(w, h, 0, shift, w, h); k.updateMatrixWorld(); } } else low.clearViewOffset(); }
     if (bar) { const on = Math.min(1, Math.max(0, (went - 0.62) / 0.25)); bar.style.opacity = on; bar.classList.toggle('on', on > 0.5); }
-    for (const x of [disc, flock?.group, ...sky.map((k) => k.m)]) if (x) x.visible = rise < 0.75;
+    for (const x of [disc, flock.group, ...sky.map((k) => k.m)]) if (x) x.visible = rise < 0.75;
     return lift;
   }
   function draw() {
-    aim(); if (water) { disc.scale.setScalar(tall ? 1.7 : 2.5); disc.position.set(tall ? 2.6 : 5.6, tall ? 2.35 : 2.7, -9.5); } else { const ridge = tall ? 0.475 : 0.66, R = Math.min(h * 0.315, w * 0.43, (ridge * h - 54) / 1.95); disc.position.copy(seenAt(0.5, ridge - (R / h) * 0.95, -9.5)); disc.scale.setScalar((R / (h / 2)) * Math.tan(THREE.MathUtils.degToRad(low.fov / 2)) * disc.position.distanceTo(low.position)); } disc.lookAt(low.position); disc.rotateZ(went * 0.7); disc.userData.turn = 0;
+    aim(); const ridge = tall ? 0.475 : 0.66, R = Math.min(h * 0.315, w * 0.43, (ridge * h - 54) / 1.95); disc.position.copy(seenAt(0.5, ridge - (R / h) * 0.95, -9.5)); disc.scale.setScalar((R / (h / 2)) * Math.tan(THREE.MathUtils.degToRad(low.fov / 2)) * disc.position.distanceTo(low.position));  disc.lookAt(low.position); disc.rotateZ(went * 0.7); disc.userData.turn = 0;
     paint(); if (!tip) return;
     v.set(pole.position.x, pole.position.y + 1, pole.position.z).project(camera);
     const left = ((v.x + 1) / 2) * w, half = tip.offsetWidth / 2, y = Math.max(rise > 0.5 ? bar.offsetTop + bar.offsetHeight + 62 : 62, ((1 - v.y) / 2) * h), x = Math.min(w - half - 12, Math.max(half + 12, left)); tip.style.transform = `translate(${x - half}px, ${y}px)`;
@@ -175,7 +136,7 @@ export function startTerrain(canvas, tip, labels, { water = false } = {}) {
       for (let s = 0.04; s < 0.9 && !hidden; s += 0.02) { const X = x + (camera.position.x - x) * s, Z = toZ(i) + (camera.position.z - toZ(i)) * s, r = (D / 2 - Z) / ROW; if (r < -0.7) break; hidden = toY(points((X / W + 0.5) * (slots - 1), r)) > y + 0.05 + (camera.position.y - y) * s; }
       el.style.opacity = under || hidden ? 0 : 1; });
   }
-  function paint() { hamlet?.sway(performance.now() / 1000); if (flock) { const now = calm ? 0 : performance.now() / 1000; fly(now); disc.rotateZ(now * 0.02 - disc.userData.turn); disc.userData.turn = now * 0.02; } renderer.render(scene, camera); }
+  function paint() { const now = calm ? 0 : performance.now() / 1000; fly(now); disc.rotateZ(now * 0.02 - disc.userData.turn); disc.userData.turn = now * 0.02; renderer.render(scene, camera); }
   function loop() { frame = 0; if (!seen) return; if (!calm) frame = requestAnimationFrame(loop); const dx = mouse.x - eye.x, dy = mouse.y - eye.y, ds = goal - went; if (Math.abs(dx) + Math.abs(dy) + Math.abs(ds) > 0.002) { eye.x += dx * 0.05; eye.y += dy * 0.05; went = calm || Math.abs(ds) < 0.002 ? goal : went + ds * 0.14; draw(); if (!frame) frame = requestAnimationFrame(loop); } else paint(); }
   const wake = () => { if (!frame) frame = requestAnimationFrame(loop); };
   function size() { w = canvas.clientWidth; h = canvas.clientHeight; renderer.setPixelRatio(sharpness()); renderer.setSize(w, h, false); trail.resolution.set(w, h); travel(); draw(); }

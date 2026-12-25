@@ -43,7 +43,7 @@ export class Flock {
     for (const pair of this.parts) for (const m of pair) { m.frustumCulled = false; this.group.add(m); }
     this.m = new THREE.Matrix4(); this.r = new THREE.Matrix4();
   }
-  /** matrix places a bird whose nose is +x and back +y; flap is the wing angle. */
-  set(i, matrix, flap) { this.parts.forEach((pair, k) => { this.r.makeRotationX(k ? (k === 1 ? flap : -flap) : 0); this.r.setPosition(0, ROOTS[k], k ? 1.5 : 0); this.m.multiplyMatrices(matrix, this.r); for (const x of pair) x.setMatrixAt(i, this.m); }); }
+  /** matrix places a bird whose nose is +x and back +y; flap is the wing angle, fold (0..1) lays the wings along the back. */
+  set(i, matrix, flap, fold = 0) { this.parts.forEach((pair, k) => { this.r.makeRotationX(k ? (k === 1 ? flap : -flap) : 0); if (k && fold) this.r.multiply(this.m.makeRotationZ((k === 1 ? 1.25 : -1.9) * fold)); this.r.setPosition(k ? -6 * fold : 0, ROOTS[k] * (1 - fold), k ? 1.5 : 0); this.m.multiplyMatrices(matrix, this.r); for (const x of pair) x.setMatrixAt(i, this.m); }); }
   done() { for (const pair of this.parts) for (const x of pair) x.instanceMatrix.needsUpdate = true; }
 }
