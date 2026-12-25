@@ -8,7 +8,7 @@ export default {
     beats: [
       ['Biết tiền đi đâu ngay khi mở ứng dụng', 'Trang chủ chỉ giữ số dư, giao dịch gần đây và những việc hay làm nhất. Phần còn lại nằm sau một lần bấm.'],
       ['Cửa hàng nhận tiền bằng mã QR', 'Chủ quán tạo mã, khách quét, hệ thống tự ghép khoản tiền với đúng đơn hàng.'],
-      ['Ăn uống là ngân sách dễ vỡ nhất', 'Trong 99.201 giao dịch mẫu, ngân sách ăn uống bị vượt ở 74% số tháng. Tôi đề xuất báo sớm khi người dùng tiêu tới 80%.']
+      ['Ăn uống là ngân sách dễ vỡ nhất', 'Trong 99.201 giao dịch mẫu, 74% số lượt người dùng theo tháng vượt ngân sách ăn uống. Tôi đề xuất báo sớm khi người dùng tiêu tới 80%.']
     ],
     facts: ['Viết đặc tả, thiết kế và dựng sản phẩm', 'JavaScript, Node.js, PostgreSQL, Go, Python', 'Đang chạy, tiền mô phỏng'],
     panels: [
@@ -46,7 +46,7 @@ export default {
         { p: 'Tôi chấm mô hình trên bộ dữ liệu công khai Sparkov, vì đáp án trong đó không do tôi đặt ra. Đội kiểm soát chỉ xem 25 giao dịch mỗi ngày, vậy bắt được bao nhiêu vụ?' },
         { bars: 'Phần gian lận bắt được khi xem 25 giao dịch mỗi ngày', unit: '%', rows: [['Luật theo số tiền', 38.1], ['Tìm điểm bất thường', 52.9], ['Mô hình học từ các vụ cũ', 95, 1]] },
         { h: 'Từ con số đến đề xuất' },
-        { table: { head: ['Thấy gì trong dữ liệu mẫu', 'Nên làm gì'], rows: [['Ngân sách ăn uống bị vượt ở 74% số tháng', 'Báo khi tiêu tới 80%, đừng đợi vượt mới báo'], ['Cuối tuần tiêu nhiều hơn ngày thường 24,9%', 'Nhắc hạn mức vào chiều thứ Sáu'], ['Các tháng lễ, Tết tiêu cao hơn 32,2%', 'Túi tiền Tết, tự để dành từ tháng 9']] } },
+        { table: { head: ['Thấy gì trong dữ liệu mẫu', 'Nên làm gì'], rows: [['74% số lượt người dùng theo tháng vượt ngân sách ăn uống', 'Báo khi tiêu tới 80%, đừng đợi vượt mới báo'], ['Cuối tuần tiêu nhiều hơn ngày thường 24,9%', 'Nhắc hạn mức vào chiều thứ Sáu'], ['Các tháng lễ, Tết tiêu cao hơn 32,2%', 'Túi tiền Tết, tự để dành từ tháng 9']] } },
         { h: 'Trợ lý AI' },
         { p: 'Tôi hỏi thử 24 câu về quy định ngân hàng, 23 câu tìm đúng điều luật ngay ở kết quả đầu tiên. Ba câu cố tình phá dữ liệu hoặc vượt quyền đều bị chặn trước khi tới AI.' },
         { fig: 'nvd2', alt: 'Trang phân tích chi tiêu theo nhóm', cap: 'Trang phân tích: tiền đi đâu và so với tháng trước ra sao.' }
@@ -66,7 +66,7 @@ export default {
     beats: [
       ['Máy đề xuất, người quyết định', 'Chuyên viên xem lý do của từng đề xuất, trưởng phòng duyệt, và mọi bước đều được lưu lại.'],
       ['Mỗi cổ phiếu một hạng, từ A đến E', '100 cổ phiếu lớn được chấm bằng 6 chỉ số. Điểm của ngày nào chỉ dùng thông tin đã có đúng ngày đó.'],
-      ['Nếu thị trường lại rơi như năm 2022', 'Lặp lại đợt giảm 2022–2023 trên 5.000 tài khoản vay mô phỏng: 2.530 tài khoản sẽ phải nộp thêm tiền.']
+      ['Nếu thị trường lại rơi như năm 2022', 'Lặp lại đợt giảm 2022–2023 trên 5.000 tài khoản vay mô phỏng: khoảng 2.500 tài khoản sẽ phải nộp thêm tiền.']
     ],
     facts: ['Viết yêu cầu, xử lý dữ liệu, thiết kế và dựng sản phẩm', 'Python, FastAPI, React, Databricks, PostgreSQL, Power BI', 'Đang chạy, tự cập nhật mỗi ngày giao dịch'],
     panels: [

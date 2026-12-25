@@ -8,7 +8,7 @@ export default {
     beats: [
       ['See where the money goes on opening the app', 'The home screen keeps only the balance, recent transactions and the most common tasks. Everything else is one tap away.'],
       ['Shops collect money with a QR code', 'The owner creates a code, the customer scans it, and the system matches the payment to the right order.'],
-      ['Food is the budget that breaks most often', 'Across 99,201 sample transactions, food budgets were exceeded in 74% of months. I proposed an early warning at 80% of the budget.']
+      ['Food is the budget that breaks most often', 'Across 99,201 sample transactions, users went over their food budget in 74% of user-months. I proposed an early warning at 80% of the budget.']
     ],
     facts: ['Specification, design and build', 'JavaScript, Node.js, PostgreSQL, Go, Python', 'Live, with simulated money'],
     panels: [
@@ -46,7 +46,7 @@ export default {
         { p: 'I scored the model on Sparkov, a public dataset, because its answers were not written by me. A review team can check only 25 transactions a day. How much fraud do they catch?' },
         { bars: 'Share of fraud caught when checking 25 transactions a day', unit: '%', rows: [['Rule based on amount', 38.1], ['Looking for unusual points', 52.9], ['Model trained on past cases', 95, 1]] },
         { h: 'From a number to a proposal' },
-        { table: { head: ['What the sample data shows', 'What to do about it'], rows: [['Food budgets exceeded in 74% of months', 'Warn at 80%, not after the limit is gone'], ['Weekend days cost 24.9% more than weekdays', 'Remind people of their limit on Friday afternoon'], ['Holiday and Tết months cost 32.2% more', 'A Tết pocket that saves by itself from September']] } },
+        { table: { head: ['What the sample data shows', 'What to do about it'], rows: [['Users went over their food budget in 74% of user-months', 'Warn at 80%, not after the limit is gone'], ['Weekend days cost 24.9% more than weekdays', 'Remind people of their limit on Friday afternoon'], ['Holiday and Tết months cost 32.2% more', 'A Tết pocket that saves by itself from September']] } },
         { h: 'The AI assistant' },
         { p: 'I asked 24 test questions about banking rules, and 23 found the right article in the very first result. Three attempts to damage data or exceed permissions were all blocked before reaching the AI.' },
         { fig: 'nvd2', alt: 'Spending analysis by category', cap: 'Analysis: where the money went, compared with last month.' }
@@ -66,7 +66,7 @@ export default {
     beats: [
       ['The system proposes, people decide', 'An analyst reads the reason behind each proposal, the head of margin approves, and every step is recorded.'],
       ['One tier per stock, from A to E', '100 large stocks are scored on 6 indicators. Each day’s score uses only what was known on that day.'],
-      ['If the market fell again as it did in 2022', 'Replaying the 2022–2023 fall on 5,000 simulated loan accounts: 2,530 of them would have to add money.']
+      ['If the market fell again as it did in 2022', 'Replaying the 2022–2023 fall on 5,000 simulated loan accounts: about 2,500 of them would have to add money.']
     ],
     facts: ['Requirements, data, design and build', 'Python, FastAPI, React, Databricks, PostgreSQL, Power BI', 'Live, refreshed every trading day'],
     panels: [
