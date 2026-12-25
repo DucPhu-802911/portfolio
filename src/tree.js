@@ -1,33 +1,116 @@
 import * as THREE from 'three';
-import { contours } from 'd3-contour';
-import { sharpness } from './screen.js';
-/** The banyan: a trunk of fused strands, hanging roots, a crown cut in flat layers like the terraces, four great roots that end above the four columns. */
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { cloud } from './figures.js';
+import { isCalm, isNarrow, sharpness } from './screen.js';
+
+const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), LIGHT = V(-0.5, 0.8, 0.45).normalize();
+/** A limb along a smooth line, thick at one end and thin at the other, with a slightly uneven bark. */
+function limb(pts, r0, r1, color, n = 36, sides = 9) {
+  const curve = new THREE.CatmullRomCurve3(pts), g = new THREE.TubeGeometry(curve, n, 1, sides), p = g.attributes.position, c = new THREE.Color(color), shade = new Float32Array(p.count * 3), o = new THREE.Vector3(), q = new THREE.Vector3();
+  for (let i = 0; i <= n; i++) { curve.getPointAt(i / n, o); const r = r0 + (r1 - r0) * (i / n) ** 0.8; for (let k = 0; k <= sides; k++) { const j = i * (sides + 1) + k, a = k % sides, rough = 1 + 0.1 * Math.sin(a * 2.4 + i * 0.35); q.fromBufferAttribute(p, j).sub(o).multiplyScalar(r * rough).add(o); p.setXYZ(j, q.x, q.y, q.z); const s = a % 2 ? 0.84 : 1.08; shade.set([c.r * s, c.g * s, c.b * s], j * 3); } }
+  g.setAttribute('color', new THREE.BufferAttribute(shade, 3)); g.deleteAttribute('uv'); return g;
+}
+/** Any other shape in one colour. */
+function solid(g, color) { const c = new THREE.Color(color), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g; }
+const ball = (r, x, y, z, sx = 1, sy = 1, sz = 1, turn = 0) => new THREE.SphereGeometry(r, 20, 14).scale(sx, sy, sz).rotateZ(turn).translate(x, y, z);
+
+/** The buffalo of the village, asleep on its folded legs, head to the left. */
+function buffalo() {
+  const skin = '#5a5262', dark = '#453e4c', horn = '#2e2a33', g = [];
+  g.push(solid(ball(0.62, 0.35, 0.5, 0, 1.55, 0.86, 0.95), skin), solid(ball(0.46, -0.35, 0.6, 0.02, 1.1, 0.98, 0.95), skin), solid(ball(0.44, 0.95, 0.46, 0, 1, 0.92, 1), skin));
+  g.push(limb([V(-0.5, 0.72, 0.05), V(-0.85, 0.74, 0.12), V(-1.08, 0.62, 0.2)], 0.3, 0.22, skin), solid(ball(0.27, -1.1, 0.62, 0.22, 1.15, 0.95, 0.95, 0.25), skin), solid(ball(0.19, -1.36, 0.48, 0.28, 1.1, 0.8, 1.05), '#7b7182'));
+  for (const s of [-1, 1]) { g.push(solid(ball(0.03, -1.52, 0.5, 0.28 + s * 0.08), dark), limb([V(-1.0, 0.82, 0.2 + s * 0.12), V(-0.92, 1.02, 0.2 + s * 0.42), V(-0.7, 1.2, 0.2 + s * 0.44), V(-0.55, 1.24, 0.2 + s * 0.26)], 0.075, 0.015, horn, 20), solid(ball(0.13, -0.92, 0.7, 0.2 + s * 0.36, 0.55, 0.45, 1.2), dark)); }
+  g.push(limb([V(-1.16, 0.7, 0.46), V(-1.2, 0.66, 0.475), V(-1.25, 0.69, 0.465)], 0.014, 0.014, '#1d1a21', 8));
+  g.push(limb([V(-0.35, 0.3, 0.42), V(-0.72, 0.16, 0.56), V(-0.95, 0.09, 0.5)], 0.13, 0.08, dark), limb([V(-0.95, 0.09, 0.5), V(-0.7, 0.07, 0.62), V(-0.42, 0.07, 0.64)], 0.075, 0.07, dark), limb([V(0.98, 0.32, 0.4), V(0.72, 0.14, 0.62), V(0.42, 0.08, 0.66), V(0.18, 0.07, 0.62)], 0.19, 0.075, dark));
+  g.push(limb([V(1.34, 0.62, 0), V(1.52, 0.4, 0.12), V(1.42, 0.12, 0.3)], 0.035, 0.022, dark), solid(ball(0.06, 1.4, 0.1, 0.32, 0.8, 1.4, 0.8), horn));
+  return g;
+}
+/** The herd boy with his flute, sitting against the trunk; he looks up to the right. */
+function boy() {
+  const cloth = '#7a4326', deep = '#5f321c', skin = '#e2a878', hair = '#231a17', g = [];
+  g.push(limb([V(0, 0.14, 0), V(-0.03, 0.4, 0.02), V(-0.02, 0.72, 0.03)], 0.25, 0.16, cloth, 16, 14), solid(ball(0.17, -0.02, 0.7, 0.03, 1.25, 0.55, 0.9), cloth));
+  g.push(limb([V(0.08, 0.16, 0.08), V(0.42, 0.42, 0.2), V(0.5, 0.46, 0.22)], 0.13, 0.1, deep, 14, 12), limb([V(0.5, 0.47, 0.22), V(0.56, 0.25, 0.26), V(0.6, 0.08, 0.28)], 0.1, 0.075, deep, 14, 12), solid(ball(0.075, 0.68, 0.05, 0.3, 1.6, 0.7, 0.9), skin));
+  g.push(limb([V(-0.04, 0.12, 0.14), V(0.28, 0.14, 0.4), V(0.52, 0.1, 0.48)], 0.13, 0.085, deep, 14, 12), solid(ball(0.07, 0.62, 0.08, 0.5, 1.5, 0.7, 0.9), skin));
+  g.push(solid(ball(0.24, 0.02, 1.03, 0.06, 0.96, 1, 0.95), skin), solid(ball(0.25, -0.03, 1.1, 0.0, 1, 0.92, 1), hair), limb([V(-0.2, 1.1, 0.16), V(0.06, 1.17, 0.27), V(0.25, 1.15, 0.08)], 0.055, 0.055, '#8f5530', 16), solid(ball(0.08, -0.26, 1.18, -0.02), '#8f5530'));
+  g.push(solid(ball(0.026, 0.13, 1.03, 0.275), hair), solid(ball(0.026, 0.0, 1.03, 0.295), hair), solid(ball(0.035, 0.19, 0.96, 0.225, 1, 0.7, 0.5), '#e58a6a'), solid(ball(0.035, -0.07, 0.96, 0.275, 1, 0.7, 0.5), '#e58a6a'));
+  g.push(limb([V(0.07, 0.93, 0.29), V(0.34, 0.76, 0.42), V(0.58, 0.61, 0.54)], 0.026, 0.026, '#d9a93e', 8));
+  for (const [a, b, c] of [[V(0.15, 0.68, 0.08), V(0.3, 0.52, 0.28), V(0.3, 0.76, 0.42)], [V(-0.17, 0.68, 0.1), V(-0.02, 0.48, 0.38), V(0.46, 0.66, 0.5)]]) g.push(limb([a, b, c], 0.085, 0.055, cloth, 16, 10), solid(ball(0.055, c.x, c.y, c.z), skin));
+  return g;
+}
+
+// The crown: rounded cushions of leaves, [x, y, z, half width].
+const CROWN = [[0.1, 6.35, -0.2, 1.35], [-1.7, 6.0, -0.3, 1.3], [1.9, 5.95, -0.3, 1.3], [-0.8, 5.75, 0.7, 1.15], [1.0, 5.7, 0.75, 1.15], [-3.2, 5.35, -0.2, 1.3], [3.4, 5.3, -0.3, 1.3], [-2.2, 5.05, 0.9, 1.15], [2.4, 5.0, 0.9, 1.15], [0.1, 5.0, 1.15, 1.05], [-4.5, 4.55, 0.0, 1.25], [4.7, 4.5, 0.0, 1.25], [-3.5, 4.35, 1.0, 1.05], [3.6, 4.3, 1.0, 1.05], [-5.3, 3.7, 0.3, 1.05], [5.5, 3.65, 0.3, 1.05], [-4.2, 3.6, 0.9, 0.9], [4.4, 3.55, 0.9, 0.9], [-2.6, 4.5, -1.4, 1.3], [2.7, 4.5, -1.4, 1.3], [0, 5.3, -1.5, 1.6]];
+
+/** The banyan of the village: a trunk braided from old roots, cushions of leaves, hanging roots, a boy and his buffalo in the shade, and four great roots that end above the four columns. */
 export function startTree(canvas) {
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(28, 1, 0.1, 60); camera.position.set(0, 6.1, 14.1); camera.lookAt(0, 2.75, 0);
-  const light = new THREE.DirectionalLight('#fff0c9', 3); light.position.set(-6, 9, 6); light.castShadow = true; Object.assign(light.shadow.camera, { left: -8, right: 8, top: 7, bottom: -5, near: 1, far: 30 }); light.shadow.mapSize.set(2048, 2048); light.shadow.normalBias = 0.03; light.shadow.bias = -0.001; scene.add(light, new THREE.HemisphereLight('#eef6ee', '#7a5a30', 1.5));
-  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, V = (x, y, z) => new THREE.Vector3(x, y, z);
-  const bark = ['#7a5631', '#8c6539', '#6a4927'].map((color) => new THREE.MeshLambertMaterial({ color })); let tree, roots = [], shown = 0, w = 1, h = 1, seen = false, frame = 0;
-  function build(half) {
-    if (tree) { scene.remove(tree); tree.traverse((o) => o.geometry?.dispose()); } tree = new THREE.Group(); roots = []; seed = 7; const S = Math.min(1, half / 5.6);
-    const strand = (pts, r, list) => { const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, r, 9), m = new THREE.Mesh(g, bark[Math.floor(rnd() * 3)]); m.castShadow = m.receiveShadow = true; tree.add(m); if (list) list.push(g); };
-    for (let i = 0; i < 15; i++) { const a = (i / 15) * Math.PI * 2, k = 0.75 + rnd() * 0.4; strand([V(Math.cos(a) * 0.72 * k * S, -0.2, Math.sin(a) * 0.5 * k), V(Math.cos(a + 0.4) * 0.46 * S, 1, Math.sin(a + 0.4) * 0.36), V(Math.cos(a + 0.9) * 0.4 * S, 2, Math.sin(a + 0.9) * 0.32), V(Math.cos(a + 1.2) * 0.75 * S, 3.1, Math.sin(a + 1.2) * 0.6)], (0.15 + rnd() * 0.08) * Math.max(S, 0.7)); }
-    for (let i = 0; i < 9; i++) { const x = (i / 8 - 0.5) * 8 * S, z = (rnd() - 0.5) * 1.8; strand([V(x * 0.05, 2.3, 0), V(x * 0.35, 3 + rnd() * 0.2, z * 0.4), V(x, 3.55 + rnd() * 0.25, z)], 0.1); }
-    for (let i = 0; i < 34; i++) { const x = (rnd() - 0.5) * 9 * S; if (Math.abs(x) < 0.7 * S) continue; const z = (rnd() - 0.5) * 2.2, long = rnd() > 0.72, y = long ? -0.05 : 1.5 + rnd() * 1.4; strand([V(x, 3.5, z), V(x + 0.05, (3.5 + y) / 2, z), V(x + (rnd() - 0.5) * 0.16, y, z)], long ? 0.055 : 0.02); }
-    [-0.75, -0.25, 0.25, 0.75].forEach((c) => { for (let k = 0; k < 4; k++) { const x = c * half, j = (k - 1.5) * 0.11; strand([V(Math.sign(c) * 0.25 * S + j, 1.3 - k * 0.12, 0.35), V(x * 0.42 + j, 0.34 + Math.abs(c) * 0.15 - k * 0.05, 0.62), V(x * 0.86, 0.06 + j * 0.6, 0.62 + j), V(x + j * 0.5, -0.42, 0.62 + j), V(x + j * 0.35, -1.6, 0.6)], [0.15, 0.12, 0.1, 0.07][k] * Math.max(S, 0.62), roots); } });
-    const blobs = [[-4.3, 3.95, 0.2], [-2.5, 4.55, -0.5], [-0.7, 4.95, 0.1], [1.2, 4.8, -0.6], [2.8, 4.3, 0.3], [4.5, 3.85, -0.2], [-1.6, 4.05, 0.9], [0.9, 4.0, 1.0], [3.4, 3.8, 0.9], [-3.3, 3.95, 0.3], [-1.6, 4.6, -0.4], [0.2, 4.45, 0.3], [2, 4.35, -0.3], [3.8, 4.0, -0.6]].flatMap(([x, y, z]) => Array.from({ length: 7 }, (_, i) => { const a = (i / 7) * Math.PI * 2 + rnd(), d = i ? 0.55 + rnd() * 0.5 : 0; return [(x + Math.cos(a) * d * 1.25) * S, y + (rnd() - 0.45) * 0.42, z + Math.sin(a) * d * 0.8, (0.42 + rnd() * 0.24) * Math.max(S, 0.72)]; }));
-    const nx = 230, nz = 100, X = 13.4 * S, Z = 6, step = 0.2, grid = new Float64Array(nx * nz), low = new THREE.Color('#2c5f2f'), high = new THREE.Color('#c3c23c'), c = new THREE.Color();
-    for (let y = 3.1; y < 6.4; y += step) {
-      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = (i / (nx - 1) - 0.5) * X, z = (j / (nz - 1) - 0.5) * Z; let f = 0; for (const [bx, by, bz, r] of blobs) f += Math.exp(-((x - bx) ** 2 + ((y - by) * 1.35) ** 2 + (z - bz) ** 2) / (r * r)); grid[j * nx + i] = f; }
-      const [{ coordinates }] = contours().size([nx, nz]).thresholds([0.8])(grid), at = ([i, j]) => new THREE.Vector2(((i - 0.5) / (nx - 1) - 0.5) * X, -((j - 0.5) / (nz - 1) - 0.5) * Z);
-      const shapes = coordinates.map(([o, ...hs]) => { const s = new THREE.Shape(o.map(at)); s.holes = hs.map((q) => new THREE.Path(q.map(at))); return s; }); if (!shapes.length) continue;
-      const g = new THREE.ExtrudeGeometry(shapes, { depth: step * 0.98, bevelEnabled: false }); g.rotateX(-Math.PI / 2); c.copy(low).lerp(high, Math.min(1, Math.max(0, (y - 3.3) / 2)));
-      const m = new THREE.Mesh(g, [new THREE.MeshLambertMaterial({ color: c.clone().multiplyScalar(1.25) }), new THREE.MeshLambertMaterial({ color: c.clone().multiplyScalar(0.62) })]); m.position.y = y; m.castShadow = m.receiveShadow = true; tree.add(m);
+  const calm = isCalm(), small = isNarrow(), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(28, 1, 0.1, 80), time = { value: 0 };
+  const light = new THREE.DirectionalLight('#fff0c9', 2.9); light.position.set(-6, 11, 8); light.castShadow = true; Object.assign(light.shadow.camera, { left: -9, right: 9, top: 8, bottom: -6, near: 1, far: 34 }); light.shadow.mapSize.setScalar(small ? 1024 : 2048); light.shadow.normalBias = 0.03; light.shadow.bias = -0.001; scene.add(light, new THREE.HemisphereLight('#eef6ee', '#8a6a3c', 1.7));
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, BARK = ['#8a6440', '#9a7450', '#76522f', '#a58460'], bark = () => BARK[Math.floor(rnd() * 4)];
+  const wood = new THREE.MeshLambertMaterial({ vertexColors: true }), add = (list, parent = scene) => { const m = new THREE.Mesh(mergeGeometries(list), wood); m.castShadow = m.receiveShadow = true; parent.add(m); return m; };
+
+  // Trunk: a core, wrapped in strands that swell at the foot, twist once and open into the branches.
+  const still = [limb([V(0, -0.3, 0), V(0.05, 1.2, 0), V(-0.05, 2.4, 0), V(0, 3.6, 0)], 0.86, 0.5, '#6d4b2c', 30, 16)];
+  for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2, k = 0.85 + rnd() * 0.35, P = (t, y, r) => V(Math.cos(a + t) * r, y, Math.sin(a + t) * r * 0.82); still.push(limb([P(-0.15, -0.12, 1.75 * k), P(0, 0.22, 1.18 * k), P(0.25, 0.9, 0.86), P(0.75, 1.9, 0.7), P(1.2, 2.8, 0.6), P(1.4, 3.6, 0.5), P(1.5, 4.3, 0.28)], 0.2 + rnd() * 0.1, 0.05, bark(), 50)); }
+  // Small roots feeling their way over the ground.
+  for (let i = 0; i < 26; i++) { const a = rnd() * Math.PI * 2, far = 2 + rnd() * 1.6, b = a + (rnd() - 0.5) * 0.7, P = (q, r, y) => V(Math.cos(q) * r * 1.15, y, Math.sin(q) * r * 0.72); still.push(limb([P(a, 0.9, 0.4), P(a, 1.5, 0.13), P((a + b) / 2, (1.5 + far) / 2, 0.07), P(b, far, -0.06)], 0.12 + rnd() * 0.06, 0.02, bark(), 26, 7)); }
+  // Branches: seven arms, and from the nearest arm a twig to every cushion.
+  const arms = [[-3.3, 3.9, 0.1], [3.4, 3.85, 0.1], [-2.0, 4.6, 0.3], [2.1, 4.55, 0.3], [-0.7, 5.0, 0.2], [0.8, 5.0, 0.1], [0, 4.4, -1]].map(([x, y, z]) => V(x, y, z));
+  for (const e of arms) { still.push(limb([V(e.x * 0.08, 2.5, e.z * 0.2), V(e.x * 0.34, 3.2 + (e.y - 3.9) * 0.5, e.z * 0.5), V(e.x * 0.7, e.y - 0.3, e.z), e], 0.36, 0.15, bark(), 34, 11)); }
+  for (const [x, y, z] of CROWN) { const e = V(x, y - 0.12, z), from = arms.reduce((a, b) => (b.distanceTo(e) + (b.y > e.y ? 1 : 0) < a.distanceTo(e) + (a.y > e.y ? 1 : 0) ? b : a)), mid = from.clone().lerp(e, 0.5); mid.y -= 0.12; still.push(limb([from.clone().lerp(V(0, 3, 0), 0.12), mid, e], 0.14, 0.05, bark(), 18, 7)); for (const s of [-1, 1]) still.push(limb([mid, e.clone().add(V(s * 0.35, -0.02, 0.1)), e.clone().add(V(s * 0.75, 0.12, 0.2))], 0.05, 0.02, bark(), 12, 6)); }
+  // Hanging roots: most stop in the air, a few have reached the ground and thickened.
+  for (let i = 0; i < 46; i++) { const [x, y, z, r] = CROWN[10 + Math.floor(rnd() * 11)], px = x + (rnd() - 0.5) * r * 1.4, pz = z + (rnd() - 0.5) * 0.7; if (Math.abs(px) < 1.2) continue; const end = y - 0.7 - rnd() * 1.7; still.push(limb([V(px, y, pz), V(px + 0.04, (y + end) / 2, pz), V(px + (rnd() - 0.5) * 0.12, end, pz)], 0.026, 0.009, '#8d7350', 12, 5)); }
+  for (const [x, z] of [[-3.75, -0.5], [-2.5, -0.9], [2.3, -1.0], [3.9, -0.6], [-4.7, 0.1]]) still.push(limb([V(x * 0.96, 4.1, z), V(x, 2.4, z), V(x + 0.06, 1, z), V(x, -0.15, z)], 0.07, 0.11, bark(), 28, 7));
+  add(still);
+
+  // Under the tree: a low green rise, the buffalo to the right, the boy on a root to the left.
+  const turf = new THREE.Mesh(solid(new THREE.SphereGeometry(1, 64, 20).scale(5.1, 0.42, 2.5).translate(0, -0.36, 0), '#8fae45'), wood); turf.receiveShadow = true; scene.add(turf);
+  const beast = add(buffalo()), child = add(boy());
+
+  const leaf = new THREE.BufferGeometry(); // a banyan leaf: folded along its rib, with a drawn-out tip
+  leaf.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0.42, 0.42, 0.13, 0, 0.5, 0, 0.42, 0.42, 0.13, 0, 1.15, -0.05, 0, 0.5, 0, 0, 0, 0, 0, 0.5, 0, -0.42, 0.42, 0.13, -0.42, 0.42, 0.13, 0, 0.5, 0, 0, 1.15, -0.05], 3));
+  leaf.setAttribute('color', new THREE.Float32BufferAttribute([1, 1, 1, 0.84].flatMap((k) => Array(9).fill(k)), 3));
+  const flutter = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }); flutter.onBeforeCompile = (s) => { s.uniforms.uTime = time; s.vertexShader = `uniform float uTime;\n${s.vertexShader}`.replace('#include <begin_vertex>', '#include <begin_vertex>\nvec3 p0 = instanceMatrix[3].xyz; transformed.z += sin(uTime * 1.6 + p0.x * 1.3 + p0.y * 2.0) * 0.14 * position.y; transformed.x += sin(uTime * 1.1 + p0.x * 0.7) * 0.07 * position.y;'); };
+  const spots = [], deep = new THREE.Color('#1f5a2c'), mid = new THREE.Color('#3f8a34'), fresh = new THREE.Color('#9ccc3c'), dim = new THREE.Color('#174525');
+  const put = (p, dir, size, tone) => { const y = dir.clone().normalize(), z = LIGHT.clone().addScaledVector(y, -LIGHT.dot(y)).normalize().lerp(V(rnd() - 0.5, rnd() - 0.5, rnd()), 0.45).normalize(), x = y.clone().cross(z).normalize(); spots.push([new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y)).scale(V(size, size, size)).setPosition(p), tone]); };
+  const cores = [];
+  for (const [x, y, z, r] of CROWN) {
+    const rx = r, ry = r * 0.5, rz = r * 0.78, back = z < -1 ? 0.72 : 1, n = Math.round((small ? 340 : 520) * r * r); cores.push(solid(new THREE.SphereGeometry(1, 22, 12).scale(rx * 0.9, ry * 0.8, rz * 0.9).translate(x, y + 0.06, z), '#2f7033'));
+    for (let i = 0; i < n; i++) {
+      const u = rnd() * Math.PI * 2, c = -0.62 + rnd() * 1.62, s = Math.sqrt(Math.max(0, 1 - c * c)), o = V(Math.cos(u) * s, c, Math.sin(u) * s), p = V(x + o.x * rx, y + 0.06 + o.y * (o.y > 0 ? ry : ry * 0.6), z + o.z * rz), d = V(o.x * 1.1, 0.15 + o.y * 0.25 - s * 0.55, o.z * 1.1 + 0.15).add(V(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).multiplyScalar(0.7));
+      const lit = Math.min(1, Math.max(0, 0.42 + o.dot(LIGHT) * 0.62 + (rnd() - 0.5) * 0.36)), tone = lit < 0.5 ? deep.clone().lerp(mid, lit * 2) : mid.clone().lerp(fresh, (lit - 0.5) * 2); put(p, d, (small ? 0.19 : 0.15) + rnd() * 0.09, tone.multiplyScalar(back));
     }
-    scene.add(tree);
   }
-  function loop() { frame = 0; if (!seen) return; const b = canvas.getBoundingClientRect(), goal = calm ? 1 : Math.min(1, Math.max(0.12, (innerHeight * 1.12 - b.top) / b.height)); shown = calm ? 1 : shown + (Math.max(goal, shown) - shown) * 0.08; for (const g of roots) g.setDrawRange(0, Math.floor((g.index.count / 6) * shown) * 6); renderer.render(scene, camera); if (goal - shown > 0.004) frame = requestAnimationFrame(loop); }
-  const wake = () => { if (!frame) frame = requestAnimationFrame(loop); }; let built = 0;
-  function size() { if (!canvas.clientWidth) return; w = canvas.clientWidth; h = canvas.clientHeight; renderer.setPixelRatio(sharpness()); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); const half = Math.tan(THREE.MathUtils.degToRad(14)) * 13.95 * camera.aspect; if (Math.abs(half - built) > 0.05) { built = half; build(half); } wake(); }
+  // Strands of leaves hang from the rim.
+  const vines = []; for (let i = 0; i < 17; i++) { const [x, y, z, r] = CROWN[[14, 15, 10, 11, 12, 13, 16, 17, 7, 8][i % 10]], a = 0.3 + rnd() * 2.5, px = x + Math.cos(a) * r * 0.8, pz = z + Math.sin(a) * r * 0.6, long = 0.7 + rnd() * 0.9; vines.push(limb([V(px, y, pz), V(px + 0.03, y - long * 0.5, pz), V(px, y - long, pz)], 0.014, 0.008, '#4c6b2c', 8, 4)); for (let t = 0.25; t <= 1.01; t += 0.13) put(V(px, y - long * t, pz), V((Math.round(t * 7.7) % 2 ? 1 : -1) * 0.7, -0.8, 0.25), 0.2 - t * 0.05, mid.clone().lerp(fresh, 0.25 + rnd() * 0.6)); }
+  add(vines); const heart = new THREE.Mesh(mergeGeometries(cores), new THREE.MeshLambertMaterial({ vertexColors: true })); heart.castShadow = true; scene.add(heart);
+  // Grass and small plants on the rise.
+  const rise = (x, z) => { const k = 1 - (x / 5.1) ** 2 - (z / 2.5) ** 2; return k > 0 ? -0.36 + 0.42 * Math.sqrt(k) : null; };
+  for (let i = 0; i < (small ? 700 : 1700); i++) { const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()), x = Math.cos(a) * d * 5, z = Math.sin(a) * d * 2.42, y = rise(x, z); if (y === null || Math.hypot(x / 1.5, z / 1.2) < 1) continue; const big = rnd() > 0.94; for (let k = 0; k < (big ? 6 : 1); k++) put(V(x, y - 0.02, z), V((rnd() - 0.5) * (big ? 1.7 : 0.7), 1, (rnd() - 0.5) * (big ? 1.4 : 0.5)), big ? 0.24 : 0.1 + rnd() * 0.08, dim.clone().lerp(fresh, 0.45 + rnd() * 0.5)); }
+  const leaves = new THREE.InstancedMesh(leaf, flutter, spots.length); spots.forEach(([m, c], i) => { leaves.setMatrixAt(i, m); leaves.setColorAt(i, c); }); leaves.frustumCulled = false; scene.add(leaves);
+
+  // The full moon of the old story, with a little cloud on either side.
+  const face = document.createElement('canvas'); face.width = face.height = 512; const c = face.getContext('2d'), wash = c.createRadialGradient(210, 200, 40, 256, 256, 256); wash.addColorStop(0, '#fff0b4'); wash.addColorStop(0.75, '#fbdc7c'); wash.addColorStop(1, '#f3c654'); c.fillStyle = wash; c.beginPath(); c.arc(256, 256, 254, 0, 7); c.fill(); c.fillStyle = 'rgba(226, 170, 52, .2)'; for (const [x, y, r] of [[150, 150, 46], [330, 110, 30], [390, 230, 54], [120, 320, 62], [260, 400, 40], [235, 235, 24], [360, 370, 28]]) { c.beginPath(); c.ellipse(x, y, r, r * 0.82, 0.4, 0, 7); c.fill(); }
+  const map = new THREE.CanvasTexture(face); map.colorSpace = THREE.SRGBColorSpace; const moon = new THREE.Mesh(new THREE.CircleGeometry(1, 96), new THREE.MeshBasicMaterial({ map, transparent: true })); scene.add(moon);
+  const puffs = [cloud('#ffffff', '#8fb9ab', 1), cloud('#ffffff', '#8fb9ab', -1)]; for (const x of puffs) scene.add(x);
+
+  let great = null, geos = [], shown = 0, w = 1, h = 1, seen = false, frame = 0, built = 0, reach = 6;
+  /** The four roots, from the foot of the trunk over the edge of the rise and down to the four columns. */
+  function root(half) {
+    if (great) { scene.remove(great); geos.forEach((g) => g.dispose()); } great = new THREE.Group(); geos = []; seed = 99;
+    for (const k of [-0.75, -0.25, 0.25, 0.75]) for (let i = 0; i < 5; i++) { const x = k * half, j = (i - 2) * 0.1, side = Math.sign(k), outer = Math.abs(k) > 0.5, z = outer ? 0.75 : 1.75, g = limb([V(side * (outer ? 0.75 : 0.3) + j, 0.95 - i * 0.1, outer ? 0.35 : 0.72), V(x * (outer ? 0.3 : 0.55) + j, 0.26 - i * 0.03, z * 0.8 + j), V(x * (outer ? 0.62 : 0.84) + j * 0.6, 0.12 + (i % 2) * 0.05, z + 0.25 + j), V(x * 0.94 + j * 0.8, -0.12 + j * 0.3, z + 0.45), V(x + j * 0.8, -0.75, z + 0.42), V(x + j * 0.5, -2.2, z + 0.3)], [0.17, 0.15, 0.13, 0.1, 0.08][i], [0.1, 0.09, 0.08, 0.06, 0.05][i], bark(), 60, 9); geos.push(g); const m = new THREE.Mesh(g, wood); m.castShadow = m.receiveShadow = true; great.add(m); }
+    scene.add(great); const inner = half * 0.25, bx = Math.min(half * 0.53, 3.75); beast.position.set(bx, 0, Math.min(1.45, 1.1 + inner * 0.1)); beast.scale.setScalar(0.92); beast.rotation.y = -0.18; child.position.set(-Math.min(half * 0.3, 1.95), 0.06, 1.2); child.scale.setScalar(1.12); child.rotation.y = 0.15; renderer.shadowMap.needsUpdate = true;
+  }
+  function loop() {
+    frame = 0; if (!seen) return; const b = canvas.getBoundingClientRect(), goal = calm ? 1 : Math.min(1, Math.max(0.2, (innerHeight * 1.12 - b.top) / b.height)); shown = calm ? 1 : shown + (Math.max(goal, shown) - shown) * 0.08; if (!calm) { time.value = performance.now() / 1000; frame = requestAnimationFrame(loop); }
+    for (const g of geos) g.setDrawRange(0, Math.floor((g.index.count / 6) * shown) * 6); const t = time.value; beast.scale.y = 0.92 * (1 + Math.sin(t * 1.3) * 0.008); puffs[0].position.x = -reach + Math.sin(t * 0.13) * 0.25; puffs[1].position.x = reach * 0.9 + Math.sin(t * 0.11 + 2) * 0.25; renderer.render(scene, camera);
+  }
+  const wake = () => { if (!frame) frame = requestAnimationFrame(loop); };
+  function size() {
+    if (!canvas.clientWidth) return; w = canvas.clientWidth; h = canvas.clientHeight; renderer.setPixelRatio(sharpness()); renderer.setSize(w, h, false); camera.aspect = w / h;
+    const T = Math.tan(THREE.MathUtils.degToRad(14)), far = Math.max(16.6, 6.7 / (T * camera.aspect)), y = -0.95 + T * far; camera.position.set(0, y + 1.5, far); camera.lookAt(0, y, 0); camera.updateProjectionMatrix();
+    const half = T * (far - 1.2) * camera.aspect; reach = Math.min(half * 0.8, 7.4); moon.position.set(-Math.min(3.1, half * 0.4), 3.35, -4.5); moon.scale.setScalar(3.7); moon.quaternion.copy(camera.quaternion); puffs[0].position.set(-reach, 2.1, -3.6); puffs[0].scale.set(2.9, 2.9, 1); puffs[1].position.set(reach * 0.9, 2.5, -3.8); puffs[1].scale.set(-2.5, 2.5, 1);
+    if (Math.abs(half - built) > 0.05) { built = half; root(half); } wake();
+  }
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) size(); }, { rootMargin: '10%' }).observe(canvas); addEventListener('resize', size); addEventListener('scroll', wake, { passive: true });
 }

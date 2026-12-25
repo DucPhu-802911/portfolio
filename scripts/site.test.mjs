@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pages, languages, landmarks, sitemap } from './render.mjs';
+import { pages, languages, sitemap } from './render.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 
 const all = pages();
@@ -16,8 +16,6 @@ test('both languages quote the same figures in the stories', () => {
   }
 });
 
-test('the session buttons point at the true extremes', () => { const m = landmarks(); assert.ok(m.max > 0 && m.min > 0 && m.fall > 0 && m.rise > 0); });
-
 test('the flight says what the closes say', () => {
   const days = JSON.parse(readFileSync(new URL('../src/vnindex.json', import.meta.url))), on = (d) => days.find((x) => x[0] === d)[1], year = (y) => days.filter((x) => x[0].startsWith(y));
   const top = (l) => l.reduce((a, b) => (b[1] > a[1] ? b : a)), low = (l) => l.reduce((a, b) => (b[1] < a[1] ? b : a)), peak = top(year('2022'))[1], floor = on('2022-11-15');
@@ -26,7 +24,7 @@ test('the flight says what the closes say', () => {
   assert.equal(low(year('2022'))[0], '2022-11-15'); assert.equal(Math.round(peak - floor), 617); assert.equal(Math.round((1 - floor / peak) * 100), 40);
   assert.equal(top(year('2023'))[0], '2023-09-06'); assert.equal(Math.round(on('2023-09-06') - floor), 334);
   assert.equal(top(year('2024'))[0], '2024-06-13'); assert.equal(year('2024').filter((d) => d[1] > 1300).length, 2);
-  assert.equal(days[landmarks().fall][0], '2025-04-03'); assert.equal(Math.round(on('2025-04-09')), 1094); assert.equal(Math.round(year('2025').at(-1)[1]), 1784);
+  const fall = (i) => days[i][1] / days[i - 1][1]; assert.equal(days[days.map((_, i) => i).slice(1).reduce((a, b) => (fall(b) < fall(a) ? b : a))][0], '2025-04-03'); assert.equal(Math.round(on('2025-04-09')), 1094); assert.equal(Math.round(year('2025').at(-1)[1]), 1784);
   assert.equal(top(days)[0], '2026-05-18'); assert.equal(days.at(-1)[0], '2026-12-24'); assert.equal(((1 - days.at(-1)[1] / top(days)[1]) * 100).toFixed(1), '18.5');
 });
 

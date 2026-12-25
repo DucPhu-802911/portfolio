@@ -11,19 +11,13 @@ export const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
 const date = (iso, lang) => (lang === 'vi' ? iso.split('-').reverse().join('/') : new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }));
 const number = (v, lang, digits) => v.toLocaleString(lang === 'vi' ? 'vi-VN' : 'en-GB', digits === undefined ? {} : { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
-/** The four sessions worth a button, computed from the closes themselves. */
-export function landmarks() {
-  const change = (i) => days[i][1] / days[i - 1][1] - 1, all = days.map((_, i) => i), moves = all.slice(1);
-  const best = (list, f) => list.reduce((a, b) => (f(b) > f(a) ? b : a));
-  return { max: best(all, (i) => days[i][1]), min: best(all, (i) => -days[i][1]), fall: best(moves, (i) => -change(i)), rise: best(moves, change) };
-}
 export const emptyTiers = () => [...'ABCDE'].filter((t) => !stocks.some((s) => s[1] === t));
 const STOCK_DAY = '2026-12-24';
 
 const star = Array.from({ length: 28 }, (_, i) => { const a = (i / 28) * Math.PI * 2, r = i % 2 ? 5 : 11.5; return `${(12 + Math.sin(a) * r).toFixed(1)},${(12 - Math.cos(a) * r).toFixed(1)}`; }).join(' ');
 const out = (href, cls, text) => `<a class="${cls}" href="${href}" target="_blank" rel="noopener">${esc(text)}</a>`;
 
-function shell(t, { path, twin, title, description, image, page, body, index = true, flight = '' }) {
+function shell(t, { path, twin, title, description, image, page, body, index = true }) {
   const here = SITE + path, there = SITE + twin, [viUrl, enUrl] = t.lang === 'vi' ? [here, there] : [there, here];
   return `<!doctype html>
 <html lang="${t.lang}">
@@ -46,8 +40,7 @@ ${index ? `<link rel="canonical" href="${here}"><link rel="alternate" hreflang="
 </header>
 ${body}
 <div class="journey">
-<div class="field dusk"><canvas id="dusk" aria-hidden="true"></canvas>${flight && `<div class="years" aria-hidden="true">${[...new Set(days.map(([d]) => d.slice(0, 4)))].map((y) => `<span>${y}</span>`).join('')}</div><p class="tip" aria-hidden="true"><b></b><span></span></p>`}</div>
-${flight}
+<div class="dusk"><canvas id="dusk" aria-hidden="true"></canvas></div>
 <footer class="end" id="contact" data-nav="dusk">
 <div class="end-text"><h2>${esc(t.end.title)}</h2>
 <p><a class="mail" href="mailto:${MAIL}">${MAIL}</a></p>
@@ -60,18 +53,18 @@ ${flight}
 `;
 }
 
-/** The seven stops of the flight over the index, one a year. */
+/** The flight over the index: the opening card and seven stops, one a year. */
 function flight(t) {
-  const f = t.flight, stop = ([day, h, p]) => { const v = days.find((d) => d[0] === day)[1]; return `<li class="leg" data-day="${day}"><div><h3>${esc(h)}</h3><p class="leg-day"><time datetime="${day}">${date(day, t.lang)}</time> <b>${number(v, t.lang, 2)} ${esc(t.hero.points)}</b></p><p>${esc(p)}</p></div></li>`; };
-  return `<section class="flight" data-nav="flight" aria-labelledby="flight">
-<div class="leg leg-lead"><div><h2 id="flight">${esc(f.title)}</h2><p>${esc(f.text)}</p></div></div>
+  const f = t.flight, stop = ([day, h, p]) => { const v = days.find((d) => d[0] === day)[1]; return `<li class="leg" data-day="${day}"><h3>${esc(h)}</h3><p class="leg-day"><time datetime="${day}">${date(day, t.lang)}</time> <b>${number(v, t.lang, 2)} ${esc(f.points)}</b></p><p>${esc(p)}</p></li>`; };
+  return `<div class="flight" role="region" aria-labelledby="flight-title"><canvas id="ridge" aria-hidden="true"></canvas>
+<div class="years" aria-hidden="true">${[...new Set(days.map(([d]) => d.slice(0, 4)))].map((y) => `<span>${y}</span>`).join('')}</div><p class="tip" aria-hidden="true"><b></b><span></span></p>
+<div class="leg leg-lead"><h2 id="flight-title">${esc(f.title)}</h2><p>${esc(f.text)}</p></div>
 <ol>${f.stops.map(stop).join('\n')}</ol>
-</section>`;
+<a class="btn leave" href="#projects">${esc(f.leave)}</a></div>`;
 }
 
 export function home(lang) {
-  const t = languages[lang], m = landmarks(), first = date(days[0][0], lang), last = date(days.at(-1)[0], lang);
-  const mark = (k) => { const i = m[k], move = (days[i][1] / days[Math.max(0, i - 1)][1] - 1) * 100, value = k === 'fall' || k === 'rise' ? `${move < 0 ? '−' : '+'}${number(Math.abs(move), lang, 2)}%` : number(days[i][1], lang, 2); return `<button type="button" data-day="${days[i][0]}"><span>${esc(t.hero.marks[k])}</span><b>${value}</b><span>${date(days[i][0], lang)}</span></button>`; };
+  const t = languages[lang], first = date(days[0][0], lang), last = date(days.at(-1)[0], lang);
   const project = (x) => {
     const c = t.projects[x.slug], key = typeof c.key === 'function' ? c.key(date(STOCK_DAY, lang), emptyTiers()) : c.key;
     return `<section class="show show-${x.key}${x.flip ? ' flip' : ''}" data-nav="${x.tone}" data-devices="${x.key}" aria-labelledby="${x.key}">
@@ -82,11 +75,11 @@ ${c.beats.map(([h, p], i) => `<div class="beat"><h3>${esc(h)}</h3><p>${esc(p)}</
 </div></section>`;
   };
   const a = t.about;
-  return shell(t, { path: homePath(lang), twin: homePath(t.other), title: t.title, description: t.description, image: `home-${lang}`, page: 'home', flight: flight(t), body: `<main id="main">
+  return shell(t, { path: homePath(lang), twin: homePath(t.other), title: t.title, description: t.description, image: `home-${lang}`, page: 'home', body: `<main id="main">
 <section class="hero" id="top" data-nav="clear">
 <div class="field"><img class="still" src="/src/shots/field.webp" alt="" width="1600" height="900" loading="lazy"><canvas id="terrain" aria-hidden="true"></canvas>
-<div class="years" aria-hidden="true">${'<span></span>'.repeat(7)}</div><p class="tip" aria-hidden="true"><b></b><span></span></p>
-<div class="field-bar"><div><h2>${esc(t.hero.fieldTitle)}</h2><p>${esc(t.hero.fieldHelp)}</p></div><div class="marks">${['max', 'min', 'fall', 'rise'].map(mark).join('')}</div></div></div>
+<div class="years low" aria-hidden="true">${'<span></span>'.repeat(7)}</div><p class="tip low" aria-hidden="true"><b></b><span></span></p>
+${flight(t)}</div>
 <div class="hero-first"><h1>${esc(t.name.replace(/ Đức Phú$/, ''))} <span>Đức Phú</span></h1>
 <div class="hero-foot"><div class="hero-card"><p>${esc(t.hero.line)}</p><a class="btn" href="#projects">${esc(t.hero.cta)}</a></div>
 <p class="hero-note">${esc(t.hero.note(first, last))} <span>${esc(t.hero.more)}</span></p></div></div>
