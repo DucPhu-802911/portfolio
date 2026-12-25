@@ -34,6 +34,7 @@ p { max-width: 62ch; text-wrap: pretty; } a { color: inherit; } img { display: b
 .hero-note { max-width: 40ch; padding: 10px 16px; font-size: .875rem; line-height: 1.5; }
 .years span, .tip { position: absolute; left: 0; top: 0; pointer-events: none; white-space: nowrap; }
 .years span { font: 600 1.05rem/1 var(--display); color: var(--ink); margin: -.5em 0 0; }
+.years .month { font: 600 .875rem/1 var(--text); }
 .tip { max-width: none; } .tip b, .tip span { display: block; } 
 .tip { margin: -62px 0 0; padding: 8px 14px; border-radius: 10px; background: var(--ink); color: #fff; font-size: .875rem; line-height: 1.4; font-variant-numeric: tabular-nums; } .tip b { font: 600 1.2rem/1.2 var(--display); color: var(--gold-2); }
 

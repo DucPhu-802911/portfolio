@@ -10,7 +10,7 @@ Trang giới thiệu ba sản phẩm fintech của tôi: [NeoViet 360](https://n
 
 | Hình | Dữ liệu |
 | --- | --- |
-| Ruộng bậc thang | VN-Index từ 02/01/2020 đến 24/12/2026, mỗi luống một năm, mỗi bậc 38 điểm. Bề mặt được làm mượt 5 phiên mỗi bên, còn con số hiện ra là giá đóng cửa thật. |
+| Ruộng bậc thang | VN-Index từ 02/01/2020 đến 24/12/2026, mỗi luống một năm, mỗi bậc 38 điểm. Bề mặt được làm mượt 5 phiên mỗi bên, còn con số hiện ra là giá đóng cửa thật. Đường kẻ sáng của mỗi năm là phần có dữ liệu; sườn đồi và thung lũng xung quanh chỉ là cảnh. |
 | Bụi tre | Chi tiêu theo tháng trong bộ dữ liệu mẫu của NeoViet 360 |
 | Mặt trống đồng | 100 cổ phiếu ngày 24/12/2026, xếp theo hạng rủi ro từ A đến E |
 | 63 con chim lạc | 63 vòng tiền ba chặng mà RoundTrip AML tìm được |
@@ -19,7 +19,7 @@ Trang giới thiệu ba sản phẩm fintech của tôi: [NeoViet 360](https://n
 
 - `src/content/`: toàn bộ chữ của hai thứ tiếng. Sửa nội dung ở đây.
 - `scripts/pages.mjs`: biến nội dung thành 9 trang HTML hoàn chỉnh, nên trang đọc được cả khi tắt JavaScript.
-- `src/terrain.js`, `motifs.js`, `engrave.js`, `lac.js`, `tree.js`, `models.js`: các cảnh 3D, vẽ bằng three.js. Laptop và điện thoại cũng được dựng bằng code.
+- `src/terrain.js`, `motifs.js`, `engrave.js`, `lac.js`, `tree.js`, `models.js`, `village.js` (xóm làng cuối trang): các cảnh 3D, vẽ bằng three.js. Laptop và điện thoại cũng được dựng bằng code.
 - Mỗi cảnh chỉ tải khi sắp cuộn tới. Máy không có WebGL sẽ thấy ảnh thay thế.
 
 ```
